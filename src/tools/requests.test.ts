@@ -218,3 +218,53 @@ describe("line items", () => {
     expect(h.accepts("freeagent_create_bill", { ...bill, bill_items: [] })).toBe(false);
   });
 });
+
+describe("changing line items", () => {
+  const h = toolHarness(registerInvoiceTools, registerCreditNoteTools, registerBillTools);
+
+  it("invoices and credit notes add, change and delete items by id", async () => {
+    const items = [
+      { description: "New line", price: "10.00" },
+      { id: 11, quantity: "2" },
+      { id: 12, _destroy: 1 },
+    ];
+    await h.call("freeagent_update_invoice", { invoice_id: "5", invoice_items: items });
+    expect(sent(h.client.putJson)).toEqual(["/invoices/5", { invoice: { invoice_items: items } }]);
+
+    await h.call("freeagent_update_credit_note", { credit_note_id: "6", credit_note_items: items });
+    expect(sent(h.client.putJson)).toEqual(["/credit_notes/6", { credit_note: { credit_note_items: items } }]);
+  });
+
+  it("refuse a delete without an id, or a new item without a description", () => {
+    expect(h.accepts("freeagent_update_invoice", { invoice_id: "5", invoice_items: [{ _destroy: 1 }] })).toBe(false);
+    expect(h.accepts("freeagent_update_invoice", { invoice_id: "5", invoice_items: [{ price: "1" }] })).toBe(false);
+  });
+
+  it("bills identify items by url, sending an empty url for a new item", async () => {
+    const existing = "https://api.freeagent.com/v2/bill_items/100001";
+    await h.call("freeagent_update_bill", {
+      bill_id: "9",
+      bill_items: [
+        { url: existing, total_value: "172.50" },
+        { url: "https://api.freeagent.com/v2/bill_items/100002", _destroy: 1 },
+        { category: "https://api.freeagent.com/v2/categories/285", total_value: "5.00" },
+      ],
+    });
+    expect(sent(h.client.putJson)).toEqual([
+      "/bills/9",
+      {
+        bill: {
+          bill_items: [
+            { url: existing, total_value: "172.50" },
+            { url: "https://api.freeagent.com/v2/bill_items/100002", _destroy: 1 },
+            { url: "", category: "https://api.freeagent.com/v2/categories/285", total_value: "5.00" },
+          ],
+        },
+      },
+    ]);
+  });
+
+  it("refuse a new bill item without a category and total", () => {
+    expect(h.accepts("freeagent_update_bill", { bill_id: "9", bill_items: [{ description: "x" }] })).toBe(false);
+  });
+});

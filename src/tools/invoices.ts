@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
-import { invoiceItem } from "./line-items.js";
+import { invoiceItem, invoiceItemChange } from "./line-items.js";
 import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, viewWithLastMonths } from "../utils.js";
 
 export function registerInvoiceTools(server: McpServer, client: FreeAgentClient): void {
@@ -109,6 +109,10 @@ export function registerInvoiceTools(server: McpServer, client: FreeAgentClient)
       reference: z.string().optional().describe("Invoice reference"),
       currency: z.string().optional().describe("Currency code"),
       comments: z.string().optional().describe("Comments to appear on the invoice"),
+      invoice_items: z
+        .array(invoiceItemChange)
+        .optional()
+        .describe("Items to add (no id), change (id and the fields to change) or delete (id and _destroy: 1)"),
     },
     async ({ invoice_id, ...rest }) => {
       logToolCall("freeagent_update_invoice", { invoice_id, ...rest });

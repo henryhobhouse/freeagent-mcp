@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
-import { creditNoteItem } from "./line-items.js";
+import { creditNoteItem, creditNoteItemChange } from "./line-items.js";
 import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, viewWithLastMonths } from "../utils.js";
 
 export function registerCreditNoteTools(server: McpServer, client: FreeAgentClient): void {
@@ -126,11 +126,15 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
         .string()
         .optional()
         .describe("Comments or notes for the credit note"),
+      credit_note_items: z
+        .array(creditNoteItemChange)
+        .optional()
+        .describe("Items to add (no id), change (id and the fields to change) or delete (id and _destroy: 1)"),
     },
-    async ({ credit_note_id, dated_on, payment_terms_in_days, comments }) => {
+    async ({ credit_note_id, ...rest }) => {
       logToolCall("freeagent_update_credit_note", { credit_note_id });
       try {
-        const credit_note = definedOnly({ dated_on, payment_terms_in_days, comments });
+        const credit_note = definedOnly(rest);
 
         const data = await client.putJson(`/credit_notes/${credit_note_id}`, { credit_note });
         return jsonResponse(data);

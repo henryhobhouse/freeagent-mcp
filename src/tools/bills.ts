@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
-import { billItem } from "./line-items.js";
+import { billItem, billItemChange, billItemsForUpdate } from "./line-items.js";
 import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly } from "../utils.js";
 import { readAttachment, attachmentPathSchema } from "../attachment.js";
 
@@ -128,12 +128,18 @@ export function registerBillTools(server: McpServer, client: FreeAgentClient): v
       dated_on: z.string().optional().describe("Bill date (YYYY-MM-DD)"),
       due_on: z.string().optional().describe("Bill due date (YYYY-MM-DD)"),
       comments: z.string().optional().describe("Comments on the bill"),
+      bill_items: z
+        .array(billItemChange)
+        .max(40)
+        .optional()
+        .describe("Items to add (no url), change (url and the fields to change) or delete (url and _destroy: 1)"),
       attachment_path: attachmentPathSchema,
     },
-    async ({ bill_id, attachment_path, ...rest }) => {
+    async ({ bill_id, attachment_path, bill_items, ...rest }) => {
       logToolCall("freeagent_update_bill", { bill_id, ...rest, attachment_path });
       try {
         const bill = definedOnly(rest);
+        if (bill_items !== undefined) bill.bill_items = billItemsForUpdate(bill_items);
         // Destructured out of `rest` above: this is a local path, not a bill field.
         if (attachment_path !== undefined) bill.attachment = await readAttachment(attachment_path);
         const data = await client.putJson(`/bills/${bill_id}`, { bill });
