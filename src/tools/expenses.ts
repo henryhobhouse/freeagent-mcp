@@ -58,25 +58,28 @@ function checkNewExpense(fields: { category: string; gross_value?: string; milea
 export function registerExpenseTools(server: McpServer, client: FreeAgentClient): void {
   const refs = resourceRefs(client);
   const expenseShape = expenseFields(refs);
-  server.tool(
+  server.registerTool(
     "freeagent_list_expenses",
-    "List expenses from FreeAgent with optional filtering by view, date range, and project",
     {
-      view: z
-        .enum(["recent", "recurring"])
-        .optional()
-        .describe("Filter expenses by view"),
-      from_date: isoDate
-        .optional()
-        .describe("Start date filter (YYYY-MM-DD)"),
-      to_date: isoDate
-        .optional()
-        .describe("End date filter (YYYY-MM-DD)"),
-      updated_since: isoTimestamp
-        .optional()
-        .describe("Only return expenses updated since this ISO 8601 timestamp"),
-      project: refs.project.optional().describe("Filter by project ID or URL"),
-      ...paginationParams,
+      title: "List Expenses",
+      description: "List expenses from FreeAgent with optional filtering by view, date range, and project",
+      inputSchema: {
+        view: z
+          .enum(["recent", "recurring"])
+          .optional()
+          .describe("Filter expenses by view"),
+        from_date: isoDate
+          .optional()
+          .describe("Start date filter (YYYY-MM-DD)"),
+        to_date: isoDate
+          .optional()
+          .describe("End date filter (YYYY-MM-DD)"),
+        updated_since: isoTimestamp
+          .optional()
+          .describe("Only return expenses updated since this ISO 8601 timestamp"),
+        project: refs.project.optional().describe("Filter by project ID or URL"),
+        ...paginationParams,
+      },
     },
     async (args) => {
       logToolCall("freeagent_list_expenses", args);
@@ -90,11 +93,14 @@ export function registerExpenseTools(server: McpServer, client: FreeAgentClient)
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_get_expense",
-    "Get a single expense from FreeAgent by ID",
     {
-      expense_id: safeId.describe("The ID of the expense to retrieve"),
+      title: "Get Expense",
+      description: "Get a single expense from FreeAgent by ID",
+      inputSchema: {
+        expense_id: safeId.describe("The ID of the expense to retrieve"),
+      },
     },
     async ({ expense_id }) => {
       logToolCall("freeagent_get_expense", { expense_id });
@@ -107,12 +113,15 @@ export function registerExpenseTools(server: McpServer, client: FreeAgentClient)
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_create_expense",
-    "Create a new expense in FreeAgent",
     {
-      ...expenseShape,
-      attachment_path: attachmentPathSchema,
+      title: "Create Expense",
+      description: "Create a new expense in FreeAgent",
+      inputSchema: {
+        ...expenseShape,
+        attachment_path: attachmentPathSchema,
+      },
     },
     async ({ attachment_path, ...fields }) => {
       logToolCall("freeagent_create_expense", {
@@ -135,13 +144,16 @@ export function registerExpenseTools(server: McpServer, client: FreeAgentClient)
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_update_expense",
-    "Update an existing expense in FreeAgent",
     {
-      expense_id: safeId.describe("The ID of the expense to update"),
-      ...z.object(expenseShape).partial().shape,
-      attachment_path: attachmentPathSchema,
+      title: "Update Expense",
+      description: "Update an existing expense in FreeAgent",
+      inputSchema: {
+        expense_id: safeId.describe("The ID of the expense to update"),
+        ...z.object(expenseShape).partial().shape,
+        attachment_path: attachmentPathSchema,
+      },
     },
     async ({ expense_id, attachment_path, ...fields }) => {
       logToolCall("freeagent_update_expense", { expense_id, attachment_path });
@@ -157,11 +169,14 @@ export function registerExpenseTools(server: McpServer, client: FreeAgentClient)
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_delete_expense",
-    "Delete an expense from FreeAgent",
     {
-      expense_id: safeId.describe("The ID of the expense to delete"),
+      title: "Delete Expense",
+      description: "Delete an expense from FreeAgent",
+      inputSchema: {
+        expense_id: safeId.describe("The ID of the expense to delete"),
+      },
     },
     async ({ expense_id }) => {
       logToolCall("freeagent_delete_expense", { expense_id });
@@ -174,10 +189,13 @@ export function registerExpenseTools(server: McpServer, client: FreeAgentClient)
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_get_mileage_settings",
-    "Get FreeAgent's mileage settings: the engine types and sizes valid for a mileage claim on each date range, and the mileage rates",
-    {},
+    {
+      title: "Get Mileage Settings",
+      description: "Get FreeAgent's mileage settings: the engine types and sizes valid for a mileage claim on each date range, and the mileage rates",
+      inputSchema: {},
+    },
     async () => {
       logToolCall("freeagent_get_mileage_settings");
       try {

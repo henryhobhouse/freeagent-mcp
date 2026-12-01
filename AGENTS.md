@@ -30,7 +30,8 @@ keep the SDK and zod in devDependencies and don't add runtime `dependencies`.
 ## Tool pattern
 
 Every resource file exports a `registerXxxTools(server, client)` function and
-registers tools with `server.tool(...)` (or `server.registerTool(...)`). Each
+registers tools with `server.registerTool(name, { title, description, inputSchema }, handler)`
+(`server.tool` is deprecated in the SDK, and lint rejects it). Each
 handler:
 
 1. Calls `logToolCall(name, args)` first.

@@ -26,16 +26,19 @@ const projectFields = {
 export function registerProjectTools(server: McpServer, client: FreeAgentClient): void {
   const refs = resourceRefs(client);
   // List projects
-  server.tool(
+  server.registerTool(
     "freeagent_list_projects",
-    "List projects from FreeAgent, optionally filtered by view, sort order, or contact",
     {
-      view: z.enum(["active", "completed", "cancelled", "hidden"]).optional().describe("Filter projects by status view"),
-      sort: sortBy(["name", "contact_name", "contact_display_name", "created_at", "updated_at"])
-        .optional()
-        .describe('Sort order; prefix with "-" for descending, e.g. "-updated_at"'),
-      contact: refs.contact.optional().describe("Filter by contact ID or URL"),
-      ...paginationParams,
+      title: "List Projects",
+      description: "List projects from FreeAgent, optionally filtered by view, sort order, or contact",
+      inputSchema: {
+        view: z.enum(["active", "completed", "cancelled", "hidden"]).optional().describe("Filter projects by status view"),
+        sort: sortBy(["name", "contact_name", "contact_display_name", "created_at", "updated_at"])
+          .optional()
+          .describe('Sort order; prefix with "-" for descending, e.g. "-updated_at"'),
+        contact: refs.contact.optional().describe("Filter by contact ID or URL"),
+        ...paginationParams,
+      },
     },
     async (args) => {
       logToolCall("freeagent_list_projects", args);
@@ -50,11 +53,14 @@ export function registerProjectTools(server: McpServer, client: FreeAgentClient)
   );
 
   // Get project
-  server.tool(
+  server.registerTool(
     "freeagent_get_project",
-    "Get a single project from FreeAgent by ID",
     {
-      project_id: safeId.describe("The project ID"),
+      title: "Get Project",
+      description: "Get a single project from FreeAgent by ID",
+      inputSchema: {
+        project_id: safeId.describe("The project ID"),
+      },
     },
     async ({ project_id }) => {
       logToolCall("freeagent_get_project", { project_id });
@@ -68,12 +74,15 @@ export function registerProjectTools(server: McpServer, client: FreeAgentClient)
   );
 
   // Create project
-  server.tool(
+  server.registerTool(
     "freeagent_create_project",
-    "Create a new project in FreeAgent",
     {
-      contact: refs.contact,
-      ...projectFields,
+      title: "Create Project",
+      description: "Create a new project in FreeAgent",
+      inputSchema: {
+        contact: refs.contact,
+        ...projectFields,
+      },
     },
     async (params) => {
       logToolCall("freeagent_create_project", params);
@@ -88,12 +97,15 @@ export function registerProjectTools(server: McpServer, client: FreeAgentClient)
   );
 
   // Update project
-  server.tool(
+  server.registerTool(
     "freeagent_update_project",
-    "Update an existing project in FreeAgent",
     {
-      project_id: safeId.describe("The project ID"),
-      ...z.object(projectFields).partial().shape,
+      title: "Update Project",
+      description: "Update an existing project in FreeAgent",
+      inputSchema: {
+        project_id: safeId.describe("The project ID"),
+        ...z.object(projectFields).partial().shape,
+      },
     },
     async ({ project_id, ...rest }) => {
       logToolCall("freeagent_update_project", { project_id, ...rest });
@@ -108,11 +120,14 @@ export function registerProjectTools(server: McpServer, client: FreeAgentClient)
   );
 
   // Delete project
-  server.tool(
+  server.registerTool(
     "freeagent_delete_project",
-    "Delete a project from FreeAgent",
     {
-      project_id: safeId.describe("The project ID"),
+      title: "Delete Project",
+      description: "Delete a project from FreeAgent",
+      inputSchema: {
+        project_id: safeId.describe("The project ID"),
+      },
     },
     async ({ project_id }) => {
       logToolCall("freeagent_delete_project", { project_id });

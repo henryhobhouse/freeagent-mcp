@@ -8,15 +8,18 @@ export function registerBankingTools(server: McpServer, client: FreeAgentClient)
   const refs = resourceRefs(client);
   // ── Bank Accounts ──────────────────────────────────────────────────
 
-  server.tool(
+  server.registerTool(
     "freeagent_list_bank_accounts",
-    "List bank accounts from FreeAgent with optional view filter",
     {
-      view: z
-        .enum(["standard_bank_accounts", "credit_card_accounts", "paypal_accounts"])
-        .optional()
-        .describe("Filter bank accounts by type"),
-      ...paginationParams,
+      title: "List Bank Accounts",
+      description: "List bank accounts from FreeAgent with optional view filter",
+      inputSchema: {
+        view: z
+          .enum(["standard_bank_accounts", "credit_card_accounts", "paypal_accounts"])
+          .optional()
+          .describe("Filter bank accounts by type"),
+        ...paginationParams,
+      },
     },
     async (args) => {
       logToolCall("freeagent_list_bank_accounts", args);
@@ -30,11 +33,14 @@ export function registerBankingTools(server: McpServer, client: FreeAgentClient)
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_get_bank_account",
-    "Get a single bank account from FreeAgent by ID",
     {
-      bank_account_id: safeId.describe("The ID of the bank account to retrieve"),
+      title: "Get Bank Account",
+      description: "Get a single bank account from FreeAgent by ID",
+      inputSchema: {
+        bank_account_id: safeId.describe("The ID of the bank account to retrieve"),
+      },
     },
     async ({ bank_account_id }) => {
       logToolCall("freeagent_get_bank_account", { bank_account_id });
@@ -47,24 +53,27 @@ export function registerBankingTools(server: McpServer, client: FreeAgentClient)
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_create_bank_account",
-    "Create a new bank account in FreeAgent",
     {
-      type: z
-        .enum(["StandardBankAccount", "CreditCardAccount", "EcommerceAccount"])
-        .describe("The type of bank account"),
-      name: z.string().describe("Name for the bank account"),
-      opening_balance: decimal
-        .describe('Balance at the company\'s FreeAgent start date, e.g. "0.00"'),
-      bank_name: z.string().optional().describe("Name of the bank"),
-      currency: z.string().optional().describe("Currency code (e.g. GBP, USD)"),
-      is_personal: z.boolean().optional().describe("Whether this is a personal account"),
-      is_primary: z.boolean().optional().describe("Whether this is the primary account"),
-      account_number: z.string().optional().describe("Bank account number"),
-      sort_code: z.string().optional().describe("Bank sort code"),
-      iban: z.string().optional().describe("IBAN number"),
-      bic: z.string().optional().describe("BIC/SWIFT code"),
+      title: "Create Bank Account",
+      description: "Create a new bank account in FreeAgent",
+      inputSchema: {
+        type: z
+          .enum(["StandardBankAccount", "CreditCardAccount", "EcommerceAccount"])
+          .describe("The type of bank account"),
+        name: z.string().describe("Name for the bank account"),
+        opening_balance: decimal
+          .describe('Balance at the company\'s FreeAgent start date, e.g. "0.00"'),
+        bank_name: z.string().optional().describe("Name of the bank"),
+        currency: z.string().optional().describe("Currency code (e.g. GBP, USD)"),
+        is_personal: z.boolean().optional().describe("Whether this is a personal account"),
+        is_primary: z.boolean().optional().describe("Whether this is the primary account"),
+        account_number: z.string().optional().describe("Bank account number"),
+        sort_code: z.string().optional().describe("Bank sort code"),
+        iban: z.string().optional().describe("IBAN number"),
+        bic: z.string().optional().describe("BIC/SWIFT code"),
+      },
     },
     async ({
       type,
@@ -103,14 +112,17 @@ export function registerBankingTools(server: McpServer, client: FreeAgentClient)
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_update_bank_account",
-    "Update an existing bank account in FreeAgent",
     {
-      bank_account_id: safeId.describe("The ID of the bank account to update"),
-      name: z.string().optional().describe("Name for the bank account"),
-      bank_name: z.string().optional().describe("Name of the bank"),
-      is_primary: z.boolean().optional().describe("Whether this is the primary account"),
+      title: "Update Bank Account",
+      description: "Update an existing bank account in FreeAgent",
+      inputSchema: {
+        bank_account_id: safeId.describe("The ID of the bank account to update"),
+        name: z.string().optional().describe("Name for the bank account"),
+        bank_name: z.string().optional().describe("Name of the bank"),
+        is_primary: z.boolean().optional().describe("Whether this is the primary account"),
+      },
     },
     async ({ bank_account_id, name, bank_name, is_primary }) => {
       logToolCall("freeagent_update_bank_account", { bank_account_id });
@@ -125,11 +137,14 @@ export function registerBankingTools(server: McpServer, client: FreeAgentClient)
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_delete_bank_account",
-    "Delete a bank account from FreeAgent",
     {
-      bank_account_id: safeId.describe("The ID of the bank account to delete"),
+      title: "Delete Bank Account",
+      description: "Delete a bank account from FreeAgent",
+      inputSchema: {
+        bank_account_id: safeId.describe("The ID of the bank account to delete"),
+      },
     },
     async ({ bank_account_id }) => {
       logToolCall("freeagent_delete_bank_account", { bank_account_id });
@@ -148,21 +163,24 @@ export function registerBankingTools(server: McpServer, client: FreeAgentClient)
   // their attachments come back in the shape those tools expect.
   const transactions = client.withApiVersion(BANK_API_VERSION);
 
-  server.tool(
+  server.registerTool(
     "freeagent_list_bank_transactions",
-    "List bank transactions from FreeAgent for a specific bank account",
     {
-      bank_account: refs.bankAccount.describe("ID or URL of the bank account to list transactions for"),
-      from_date: isoDate.optional().describe("Start date for filtering (YYYY-MM-DD)"),
-      to_date: isoDate.optional().describe("End date for filtering (YYYY-MM-DD)"),
-      updated_since: isoTimestamp
-        .optional()
-        .describe("Only return transactions updated since this ISO 8601 date"),
-      view: z
-        .enum(["all", "unexplained", "explained", "manual", "imported", "marked_for_review"])
-        .optional()
-        .describe("Filter transactions by view"),
-      ...paginationParams,
+      title: "List Bank Transactions",
+      description: "List bank transactions from FreeAgent for a specific bank account",
+      inputSchema: {
+        bank_account: refs.bankAccount.describe("ID or URL of the bank account to list transactions for"),
+        from_date: isoDate.optional().describe("Start date for filtering (YYYY-MM-DD)"),
+        to_date: isoDate.optional().describe("End date for filtering (YYYY-MM-DD)"),
+        updated_since: isoTimestamp
+          .optional()
+          .describe("Only return transactions updated since this ISO 8601 date"),
+        view: z
+          .enum(["all", "unexplained", "explained", "manual", "imported", "marked_for_review"])
+          .optional()
+          .describe("Filter transactions by view"),
+        ...paginationParams,
+      },
     },
     async (args) => {
       logToolCall("freeagent_list_bank_transactions", args);
@@ -176,11 +194,14 @@ export function registerBankingTools(server: McpServer, client: FreeAgentClient)
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_get_bank_transaction",
-    "Get a single bank transaction from FreeAgent by ID",
     {
-      bank_transaction_id: safeId.describe("The ID of the bank transaction to retrieve"),
+      title: "Get Bank Transaction",
+      description: "Get a single bank transaction from FreeAgent by ID",
+      inputSchema: {
+        bank_transaction_id: safeId.describe("The ID of the bank transaction to retrieve"),
+      },
     },
     async ({ bank_transaction_id }) => {
       logToolCall("freeagent_get_bank_transaction", { bank_transaction_id });

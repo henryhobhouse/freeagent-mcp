@@ -9,34 +9,37 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
   const refs = resourceRefs(client);
   const items = lineItemSchemas(refs);
   // List credit notes
-  server.tool(
+  server.registerTool(
     "freeagent_list_credit_notes",
-    "List credit notes from FreeAgent with optional filtering and sorting",
     {
-      view: viewWithLastMonths([
-        "all",
-        "recent_open_or_overdue",
-        "open",
-        "overdue",
-        "open_or_overdue",
-        "draft",
-        "refunded",
-      ])
-        .optional()
-        .describe('Filter credit notes by view, or "last_N_months" such as "last_3_months"'),
-      updated_since: isoTimestamp
-        .optional()
-        .describe("Only return credit notes updated since this ISO 8601 date"),
-      sort: sortBy(["created_at", "updated_at"])
-        .optional()
-        .describe('Sort order; prefix with "-" for descending, e.g. "-updated_at"'),
-      contact: refs.contact.optional().describe("Filter by contact ID or URL"),
-      project: refs.project.optional().describe("Filter by project ID or URL"),
-      nested_credit_note_items: z
-        .boolean()
-        .optional()
-        .describe("Whether to include nested credit note items in the response"),
-      ...paginationParams,
+      title: "List Credit Notes",
+      description: "List credit notes from FreeAgent with optional filtering and sorting",
+      inputSchema: {
+        view: viewWithLastMonths([
+          "all",
+          "recent_open_or_overdue",
+          "open",
+          "overdue",
+          "open_or_overdue",
+          "draft",
+          "refunded",
+        ])
+          .optional()
+          .describe('Filter credit notes by view, or "last_N_months" such as "last_3_months"'),
+        updated_since: isoTimestamp
+          .optional()
+          .describe("Only return credit notes updated since this ISO 8601 date"),
+        sort: sortBy(["created_at", "updated_at"])
+          .optional()
+          .describe('Sort order; prefix with "-" for descending, e.g. "-updated_at"'),
+        contact: refs.contact.optional().describe("Filter by contact ID or URL"),
+        project: refs.project.optional().describe("Filter by project ID or URL"),
+        nested_credit_note_items: z
+          .boolean()
+          .optional()
+          .describe("Whether to include nested credit note items in the response"),
+        ...paginationParams,
+      },
     },
     async (args) => {
       logToolCall("freeagent_list_credit_notes", args);
@@ -51,11 +54,14 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
   );
 
   // Get credit note
-  server.tool(
+  server.registerTool(
     "freeagent_get_credit_note",
-    "Get a single credit note from FreeAgent by ID",
     {
-      credit_note_id: safeId.describe("The ID of the credit note to retrieve"),
+      title: "Get Credit Note",
+      description: "Get a single credit note from FreeAgent by ID",
+      inputSchema: {
+        credit_note_id: safeId.describe("The ID of the credit note to retrieve"),
+      },
     },
     async ({ credit_note_id }) => {
       logToolCall("freeagent_get_credit_note", { credit_note_id });
@@ -69,26 +75,29 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
   );
 
   // Create credit note
-  server.tool(
+  server.registerTool(
     "freeagent_create_credit_note",
-    "Create a new credit note in FreeAgent",
     {
-      contact: refs.contact,
-      dated_on: isoDate.describe("Credit note date in YYYY-MM-DD format"),
-      payment_terms_in_days: z
-        .number()
-        .int()
-        .min(0)
-        .describe("Payment terms in days; 0 shows 'Due on Receipt'"),
-      currency: z
-        .string()
-        .optional()
-        .describe("Currency code, e.g. GBP, USD"),
-      comments: z
-        .string()
-        .optional()
-        .describe("Comments or notes for the credit note"),
-      credit_note_items: z.array(items.creditNoteItem).optional().describe("The credit note's line items"),
+      title: "Create Credit Note",
+      description: "Create a new credit note in FreeAgent",
+      inputSchema: {
+        contact: refs.contact,
+        dated_on: isoDate.describe("Credit note date in YYYY-MM-DD format"),
+        payment_terms_in_days: z
+          .number()
+          .int()
+          .min(0)
+          .describe("Payment terms in days; 0 shows 'Due on Receipt'"),
+        currency: z
+          .string()
+          .optional()
+          .describe("Currency code, e.g. GBP, USD"),
+        comments: z
+          .string()
+          .optional()
+          .describe("Comments or notes for the credit note"),
+        credit_note_items: z.array(items.creditNoteItem).optional().describe("The credit note's line items"),
+      },
     },
     async (args) => {
       logToolCall("freeagent_create_credit_note", { contact: args.contact, dated_on: args.dated_on, currency: args.currency });
@@ -104,28 +113,31 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
   );
 
   // Update credit note
-  server.tool(
+  server.registerTool(
     "freeagent_update_credit_note",
-    "Update an existing credit note in FreeAgent",
     {
-      credit_note_id: safeId.describe("The ID of the credit note to update"),
-      dated_on: isoDate
-        .optional()
-        .describe("Credit note date in YYYY-MM-DD format"),
-      payment_terms_in_days: z
-        .number()
-        .int()
-        .min(0)
-        .optional()
-        .describe("Payment terms in days"),
-      comments: z
-        .string()
-        .optional()
-        .describe("Comments or notes for the credit note"),
-      credit_note_items: z
-        .array(items.creditNoteItemChange)
-        .optional()
-        .describe("Items to add (no id), change (id and the fields to change) or delete (id and _destroy: 1)"),
+      title: "Update Credit Note",
+      description: "Update an existing credit note in FreeAgent",
+      inputSchema: {
+        credit_note_id: safeId.describe("The ID of the credit note to update"),
+        dated_on: isoDate
+          .optional()
+          .describe("Credit note date in YYYY-MM-DD format"),
+        payment_terms_in_days: z
+          .number()
+          .int()
+          .min(0)
+          .optional()
+          .describe("Payment terms in days"),
+        comments: z
+          .string()
+          .optional()
+          .describe("Comments or notes for the credit note"),
+        credit_note_items: z
+          .array(items.creditNoteItemChange)
+          .optional()
+          .describe("Items to add (no id), change (id and the fields to change) or delete (id and _destroy: 1)"),
+      },
     },
     async ({ credit_note_id, ...rest }) => {
       logToolCall("freeagent_update_credit_note", { credit_note_id });
@@ -141,11 +153,14 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
   );
 
   // Delete credit note
-  server.tool(
+  server.registerTool(
     "freeagent_delete_credit_note",
-    "Delete a credit note from FreeAgent",
     {
-      credit_note_id: safeId.describe("The ID of the credit note to delete"),
+      title: "Delete Credit Note",
+      description: "Delete a credit note from FreeAgent",
+      inputSchema: {
+        credit_note_id: safeId.describe("The ID of the credit note to delete"),
+      },
     },
     async ({ credit_note_id }) => {
       logToolCall("freeagent_delete_credit_note", { credit_note_id });
@@ -161,11 +176,14 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
 
   // A credit note is created as a draft and stays one until marked as sent.
   // FreeAgent removed mark_as_cancelled for credit notes in 2024.
-  server.tool(
+  server.registerTool(
     "freeagent_mark_credit_note_as_sent",
-    "Mark a draft credit note as sent",
     {
-      credit_note_id: safeId.describe("The ID of the credit note"),
+      title: "Mark Credit Note as Sent",
+      description: "Mark a draft credit note as sent",
+      inputSchema: {
+        credit_note_id: safeId.describe("The ID of the credit note"),
+      },
     },
     async ({ credit_note_id }) => {
       logToolCall("freeagent_mark_credit_note_as_sent", { credit_note_id });
@@ -178,11 +196,14 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_mark_credit_note_as_draft",
-    "Return a sent credit note to draft",
     {
-      credit_note_id: safeId.describe("The ID of the credit note"),
+      title: "Mark Credit Note as Draft",
+      description: "Return a sent credit note to draft",
+      inputSchema: {
+        credit_note_id: safeId.describe("The ID of the credit note"),
+      },
     },
     async ({ credit_note_id }) => {
       logToolCall("freeagent_mark_credit_note_as_draft", { credit_note_id });

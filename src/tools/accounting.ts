@@ -4,21 +4,24 @@ import { FreeAgentClient } from "../client.js";
 import { jsonResponse, errorResponse, logToolCall, buildParams, isoDate } from "../utils.js";
 
 export function registerAccountingTools(server: McpServer, client: FreeAgentClient): void {
-  server.tool(
+  server.registerTool(
     "freeagent_get_profit_and_loss",
-    "Get the profit and loss summary from FreeAgent for an accounting period or a date range (default: the current accounting period)",
     {
-      accounting_period: z
-        .string()
-        .regex(/^\d{4}\/\d{2}$/, 'Use the form "2025/26"')
-        .optional()
-        .describe('Accounting period by its start and end years, e.g. "2025/26"; instead of from_date and to_date'),
-      from_date: isoDate
-        .optional()
-        .describe("Start date for the P&L report in YYYY-MM-DD format"),
-      to_date: isoDate
-        .optional()
-        .describe("End date for the P&L report in YYYY-MM-DD format"),
+      title: "Get Profit and Loss",
+      description: "Get the profit and loss summary from FreeAgent for an accounting period or a date range (default: the current accounting period)",
+      inputSchema: {
+        accounting_period: z
+          .string()
+          .regex(/^\d{4}\/\d{2}$/, 'Use the form "2025/26"')
+          .optional()
+          .describe('Accounting period by its start and end years, e.g. "2025/26"; instead of from_date and to_date'),
+        from_date: isoDate
+          .optional()
+          .describe("Start date for the P&L report in YYYY-MM-DD format"),
+        to_date: isoDate
+          .optional()
+          .describe("End date for the P&L report in YYYY-MM-DD format"),
+      },
     },
     async (args) => {
       logToolCall("freeagent_get_profit_and_loss", args);
@@ -32,13 +35,16 @@ export function registerAccountingTools(server: McpServer, client: FreeAgentClie
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_get_balance_sheet",
-    "Get the balance sheet from FreeAgent, optionally as at a specific date",
     {
-      as_at_date: isoDate
-        .optional()
-        .describe("Date to retrieve the balance sheet as at, in YYYY-MM-DD format"),
+      title: "Get Balance Sheet",
+      description: "Get the balance sheet from FreeAgent, optionally as at a specific date",
+      inputSchema: {
+        as_at_date: isoDate
+          .optional()
+          .describe("Date to retrieve the balance sheet as at, in YYYY-MM-DD format"),
+      },
     },
     async (args) => {
       logToolCall("freeagent_get_balance_sheet", args);
@@ -52,10 +58,13 @@ export function registerAccountingTools(server: McpServer, client: FreeAgentClie
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_get_opening_balances",
-    "Get the opening balances from the FreeAgent balance sheet",
-    {},
+    {
+      title: "Get Opening Balances",
+      description: "Get the opening balances from the FreeAgent balance sheet",
+      inputSchema: {},
+    },
     async () => {
       logToolCall("freeagent_get_opening_balances");
       try {
@@ -67,16 +76,19 @@ export function registerAccountingTools(server: McpServer, client: FreeAgentClie
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_get_trial_balance",
-    "Get the trial balance summary from FreeAgent with optional date range filtering",
     {
-      from_date: isoDate
-        .optional()
-        .describe("Start date for the trial balance in YYYY-MM-DD format"),
-      to_date: isoDate
-        .optional()
-        .describe("End date for the trial balance in YYYY-MM-DD format"),
+      title: "Get Trial Balance",
+      description: "Get the trial balance summary from FreeAgent with optional date range filtering",
+      inputSchema: {
+        from_date: isoDate
+          .optional()
+          .describe("Start date for the trial balance in YYYY-MM-DD format"),
+        to_date: isoDate
+          .optional()
+          .describe("End date for the trial balance in YYYY-MM-DD format"),
+      },
     },
     async (args) => {
       logToolCall("freeagent_get_trial_balance", args);
@@ -90,10 +102,13 @@ export function registerAccountingTools(server: McpServer, client: FreeAgentClie
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_get_trial_balance_opening",
-    "Get the trial balance opening balances from FreeAgent",
-    {},
+    {
+      title: "Get Trial Balance Opening",
+      description: "Get the trial balance opening balances from FreeAgent",
+      inputSchema: {},
+    },
     async () => {
       logToolCall("freeagent_get_trial_balance_opening");
       try {

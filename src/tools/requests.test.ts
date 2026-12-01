@@ -401,7 +401,7 @@ describe("bank transactions", () => {
     const versioned = createMockClient();
     vi.mocked(client.withApiVersion).mockReturnValue(versioned);
     const tools = new Map<string, (args: any) => Promise<unknown>>();
-    registerBankingTools({ tool: (...a: any[]) => tools.set(a[0], a[a.length - 1]) } as any, client);
+    registerBankingTools({ registerTool: (...a: any[]) => tools.set(a[0], a[a.length - 1]) } as any, client);
 
     expect(client.withApiVersion).toHaveBeenCalledWith("2026-09-01");
     await tools.get("freeagent_list_bank_transactions")!({ bank_account: "https://api.freeagent.com/v2/bank_accounts/1" });

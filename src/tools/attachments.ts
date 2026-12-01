@@ -80,13 +80,16 @@ export function registerAttachmentTools(
 ): void {
   let downloaded = 0;
 
-  server.tool(
+  server.registerTool(
     "freeagent_download_attachment",
-    "Download a FreeAgent attachment (e.g. an expense or bill receipt) into FREEAGENT_ATTACHMENTS_DIR. " +
-      "Takes the attachment ID from an attachment URL such as https://api.freeagent.com/v2/attachments/123. " +
-      "Never overwrites: a clashing name gets a ' (n)' suffix. Returns the saved path, not the download link.",
     {
-      attachment_id: safeId.describe("The ID of the attachment to download"),
+      title: "Download Attachment",
+      description: "Download a FreeAgent attachment (e.g. an expense or bill receipt) into FREEAGENT_ATTACHMENTS_DIR. " +
+        "Takes the attachment ID from an attachment URL such as https://api.freeagent.com/v2/attachments/123. " +
+        "Never overwrites: a clashing name gets a ' (n)' suffix. Returns the saved path, not the download link.",
+      inputSchema: {
+        attachment_id: safeId.describe("The ID of the attachment to download"),
+      },
     },
     async ({ attachment_id }) => {
       logToolCall("freeagent_download_attachment", { attachment_id });

@@ -4,14 +4,17 @@ import { FreeAgentClient } from "../client.js";
 import { jsonResponse, errorResponse, logToolCall, buildParams, safeId } from "../utils.js";
 
 export function registerCategoryTools(server: McpServer, client: FreeAgentClient): void {
-  server.tool(
+  server.registerTool(
     "freeagent_list_categories",
-    "List all categories from FreeAgent, optionally including sub-accounts",
     {
-      sub_accounts: z
-        .boolean()
-        .optional()
-        .describe("Whether to include sub-accounts in the response"),
+      title: "List Categories",
+      description: "List all categories from FreeAgent, optionally including sub-accounts",
+      inputSchema: {
+        sub_accounts: z
+          .boolean()
+          .optional()
+          .describe("Whether to include sub-accounts in the response"),
+      },
     },
     async (args) => {
       logToolCall("freeagent_list_categories", args);
@@ -25,11 +28,14 @@ export function registerCategoryTools(server: McpServer, client: FreeAgentClient
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_get_category",
-    "Get a single category from FreeAgent by nominal code",
     {
-      nominal_code: safeId.describe("The nominal code of the category to retrieve"),
+      title: "Get Category",
+      description: "Get a single category from FreeAgent by nominal code",
+      inputSchema: {
+        nominal_code: safeId.describe("The nominal code of the category to retrieve"),
+      },
     },
     async ({ nominal_code }) => {
       logToolCall("freeagent_get_category", { nominal_code });

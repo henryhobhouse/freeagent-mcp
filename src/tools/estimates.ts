@@ -9,26 +9,29 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
   const refs = resourceRefs(client);
   const items = lineItemSchemas(refs);
   // List estimates
-  server.tool(
+  server.registerTool(
     "freeagent_list_estimates",
-    "List estimates from FreeAgent with optional filtering",
     {
-      view: z
-        .enum(["all", "recent", "draft", "non_draft", "sent", "approved", "rejected", "invoiced"])
-        .optional()
-        .describe("Filter estimates by view"),
-      from_date: isoDate.optional().describe("Filter estimates from this date (YYYY-MM-DD)"),
-      to_date: isoDate.optional().describe("Filter estimates to this date (YYYY-MM-DD)"),
-      updated_since: isoTimestamp
-        .optional()
-        .describe("Only return estimates updated since this ISO 8601 date"),
-      nested_estimate_items: z
-        .boolean()
-        .optional()
-        .describe("Include nested estimate items in the response"),
-      contact: refs.contact.optional().describe("Filter by contact ID or URL"),
-      project: refs.project.optional().describe("Filter by project ID or URL"),
-      ...paginationParams,
+      title: "List Estimates",
+      description: "List estimates from FreeAgent with optional filtering",
+      inputSchema: {
+        view: z
+          .enum(["all", "recent", "draft", "non_draft", "sent", "approved", "rejected", "invoiced"])
+          .optional()
+          .describe("Filter estimates by view"),
+        from_date: isoDate.optional().describe("Filter estimates from this date (YYYY-MM-DD)"),
+        to_date: isoDate.optional().describe("Filter estimates to this date (YYYY-MM-DD)"),
+        updated_since: isoTimestamp
+          .optional()
+          .describe("Only return estimates updated since this ISO 8601 date"),
+        nested_estimate_items: z
+          .boolean()
+          .optional()
+          .describe("Include nested estimate items in the response"),
+        contact: refs.contact.optional().describe("Filter by contact ID or URL"),
+        project: refs.project.optional().describe("Filter by project ID or URL"),
+        ...paginationParams,
+      },
     },
     async (args) => {
       logToolCall("freeagent_list_estimates", args);
@@ -43,11 +46,14 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
   );
 
   // Get estimate
-  server.tool(
+  server.registerTool(
     "freeagent_get_estimate",
-    "Get a single estimate from FreeAgent by ID",
     {
-      estimate_id: safeId.describe("The estimate ID"),
+      title: "Get Estimate",
+      description: "Get a single estimate from FreeAgent by ID",
+      inputSchema: {
+        estimate_id: safeId.describe("The estimate ID"),
+      },
     },
     async ({ estimate_id }) => {
       logToolCall("freeagent_get_estimate", { estimate_id });
@@ -61,19 +67,22 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
   );
 
   // Create estimate
-  server.tool(
+  server.registerTool(
     "freeagent_create_estimate",
-    "Create a new estimate in FreeAgent",
     {
-      contact: refs.contact,
-      estimate_type: z
-        .enum(["Estimate", "Quote", "Proposal"])
-        .describe("Type of estimate"),
-      dated_on: isoDate.describe("Estimate date (YYYY-MM-DD)"),
-      currency: z.string().describe("Currency code"),
-      reference: z.string().optional().describe("Estimate reference"),
-      notes: z.string().optional().describe("Additional text shown on the estimate"),
-      estimate_items: z.array(items.estimateItem).optional().describe("The estimate's line items"),
+      title: "Create Estimate",
+      description: "Create a new estimate in FreeAgent",
+      inputSchema: {
+        contact: refs.contact,
+        estimate_type: z
+          .enum(["Estimate", "Quote", "Proposal"])
+          .describe("Type of estimate"),
+        dated_on: isoDate.describe("Estimate date (YYYY-MM-DD)"),
+        currency: z.string().describe("Currency code"),
+        reference: z.string().optional().describe("Estimate reference"),
+        notes: z.string().optional().describe("Additional text shown on the estimate"),
+        estimate_items: z.array(items.estimateItem).optional().describe("The estimate's line items"),
+      },
     },
     async ({
       contact,
@@ -105,14 +114,17 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
   );
 
   // Update estimate
-  server.tool(
+  server.registerTool(
     "freeagent_update_estimate",
-    "Update an existing estimate in FreeAgent",
     {
-      estimate_id: safeId.describe("The estimate ID"),
-      dated_on: isoDate.optional().describe("Estimate date (YYYY-MM-DD)"),
-      reference: z.string().optional().describe("Estimate reference"),
-      notes: z.string().optional().describe("Additional text shown on the estimate"),
+      title: "Update Estimate",
+      description: "Update an existing estimate in FreeAgent",
+      inputSchema: {
+        estimate_id: safeId.describe("The estimate ID"),
+        dated_on: isoDate.optional().describe("Estimate date (YYYY-MM-DD)"),
+        reference: z.string().optional().describe("Estimate reference"),
+        notes: z.string().optional().describe("Additional text shown on the estimate"),
+      },
     },
     async ({ estimate_id, ...rest }) => {
       logToolCall("freeagent_update_estimate", { estimate_id, ...rest });
@@ -127,11 +139,14 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
   );
 
   // Delete estimate
-  server.tool(
+  server.registerTool(
     "freeagent_delete_estimate",
-    "Delete an estimate from FreeAgent",
     {
-      estimate_id: safeId.describe("The estimate ID"),
+      title: "Delete Estimate",
+      description: "Delete an estimate from FreeAgent",
+      inputSchema: {
+        estimate_id: safeId.describe("The estimate ID"),
+      },
     },
     async ({ estimate_id }) => {
       logToolCall("freeagent_delete_estimate", { estimate_id });
@@ -145,11 +160,14 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
   );
 
   // Mark estimate as sent
-  server.tool(
+  server.registerTool(
     "freeagent_mark_estimate_as_sent",
-    "Mark an estimate as sent in FreeAgent",
     {
-      estimate_id: safeId.describe("The estimate ID"),
+      title: "Mark Estimate as Sent",
+      description: "Mark an estimate as sent in FreeAgent",
+      inputSchema: {
+        estimate_id: safeId.describe("The estimate ID"),
+      },
     },
     async ({ estimate_id }) => {
       logToolCall("freeagent_mark_estimate_as_sent", { estimate_id });
@@ -166,11 +184,14 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
   );
 
   // Mark estimate as approved
-  server.tool(
+  server.registerTool(
     "freeagent_mark_estimate_as_approved",
-    "Mark an estimate as approved in FreeAgent",
     {
-      estimate_id: safeId.describe("The estimate ID"),
+      title: "Mark Estimate as Approved",
+      description: "Mark an estimate as approved in FreeAgent",
+      inputSchema: {
+        estimate_id: safeId.describe("The estimate ID"),
+      },
     },
     async ({ estimate_id }) => {
       logToolCall("freeagent_mark_estimate_as_approved", { estimate_id });
@@ -188,12 +209,15 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
 
   // Estimate items have their own endpoints: unlike invoices, an estimate's items
   // can't be changed through the estimate itself.
-  server.tool(
+  server.registerTool(
     "freeagent_create_estimate_item",
-    "Add a line item to an existing estimate",
     {
-      estimate_id: safeId.describe("The ID of the estimate to add the item to"),
-      ...items.estimateItem.shape,
+      title: "Create Estimate Item",
+      description: "Add a line item to an existing estimate",
+      inputSchema: {
+        estimate_id: safeId.describe("The ID of the estimate to add the item to"),
+        ...items.estimateItem.shape,
+      },
     },
     async ({ estimate_id, ...item }) => {
       logToolCall("freeagent_create_estimate_item", { estimate_id, ...item });
@@ -209,12 +233,15 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_update_estimate_item",
-    "Change a line item on an estimate. Takes the item ID from its URL, e.g. https://api.freeagent.com/v2/estimate_items/123.",
     {
-      estimate_item_id: safeId.describe("The ID of the estimate item"),
-      ...items.estimateItem.partial().shape,
+      title: "Update Estimate Item",
+      description: "Change a line item on an estimate. Takes the item ID from its URL, e.g. https://api.freeagent.com/v2/estimate_items/123.",
+      inputSchema: {
+        estimate_item_id: safeId.describe("The ID of the estimate item"),
+        ...items.estimateItem.partial().shape,
+      },
     },
     async ({ estimate_item_id, ...item }) => {
       logToolCall("freeagent_update_estimate_item", { estimate_item_id, ...item });
@@ -229,11 +256,14 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_delete_estimate_item",
-    "Delete a line item from an estimate. Takes the item ID from its URL, e.g. https://api.freeagent.com/v2/estimate_items/123.",
     {
-      estimate_item_id: safeId.describe("The ID of the estimate item"),
+      title: "Delete Estimate Item",
+      description: "Delete a line item from an estimate. Takes the item ID from its URL, e.g. https://api.freeagent.com/v2/estimate_items/123.",
+      inputSchema: {
+        estimate_item_id: safeId.describe("The ID of the estimate item"),
+      },
     },
     async ({ estimate_item_id }) => {
       logToolCall("freeagent_delete_estimate_item", { estimate_item_id });

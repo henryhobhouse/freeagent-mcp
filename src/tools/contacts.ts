@@ -4,31 +4,34 @@ import { FreeAgentClient } from "../client.js";
 import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, isoTimestamp, sortBy } from "../utils.js";
 
 export function registerContactTools(server: McpServer, client: FreeAgentClient): void {
-  server.tool(
+  server.registerTool(
     "freeagent_list_contacts",
-    "List contacts from FreeAgent with optional filtering and sorting",
     {
-      view: z
-        .enum([
-          "all",
-          "active",
-          "clients",
-          "suppliers",
-          "active_projects",
-          "completed_projects",
-          "open_clients",
-          "open_suppliers",
-          "hidden",
-        ])
-        .optional()
-        .describe("Filter contacts by view"),
-      sort: sortBy(["name", "created_at", "updated_at"])
-        .optional()
-        .describe('Sort order; prefix with "-" for descending, e.g. "-updated_at"'),
-      updated_since: isoTimestamp
-        .optional()
-        .describe("Only return contacts updated since this ISO 8601 date"),
-      ...paginationParams,
+      title: "List Contacts",
+      description: "List contacts from FreeAgent with optional filtering and sorting",
+      inputSchema: {
+        view: z
+          .enum([
+            "all",
+            "active",
+            "clients",
+            "suppliers",
+            "active_projects",
+            "completed_projects",
+            "open_clients",
+            "open_suppliers",
+            "hidden",
+          ])
+          .optional()
+          .describe("Filter contacts by view"),
+        sort: sortBy(["name", "created_at", "updated_at"])
+          .optional()
+          .describe('Sort order; prefix with "-" for descending, e.g. "-updated_at"'),
+        updated_since: isoTimestamp
+          .optional()
+          .describe("Only return contacts updated since this ISO 8601 date"),
+        ...paginationParams,
+      },
     },
     async (args) => {
       logToolCall("freeagent_list_contacts", args);
@@ -42,11 +45,14 @@ export function registerContactTools(server: McpServer, client: FreeAgentClient)
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_get_contact",
-    "Get a single contact from FreeAgent by ID",
     {
-      contact_id: safeId.describe("The ID of the contact to retrieve"),
+      title: "Get Contact",
+      description: "Get a single contact from FreeAgent by ID",
+      inputSchema: {
+        contact_id: safeId.describe("The ID of the contact to retrieve"),
+      },
     },
     async ({ contact_id }) => {
       logToolCall("freeagent_get_contact", { contact_id });
@@ -59,27 +65,30 @@ export function registerContactTools(server: McpServer, client: FreeAgentClient)
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_create_contact",
-    "Create a new contact in FreeAgent. Must provide either first_name and last_name, or organisation_name.",
     {
-      first_name: z.string().optional().describe("Contact first name"),
-      last_name: z.string().optional().describe("Contact last name"),
-      organisation_name: z.string().optional().describe("Organisation name"),
-      email: z.string().optional().describe("Contact email address"),
-      phone_number: z.string().optional().describe("Contact phone number"),
-      address1: z.string().optional().describe("Address line 1"),
-      address2: z.string().optional().describe("Address line 2"),
-      address3: z.string().optional().describe("Address line 3"),
-      town: z.string().optional().describe("Town or city"),
-      postcode: z.string().optional().describe("Postal code"),
-      country: z.string().optional().describe("Country"),
-      default_payment_terms_in_days: z
-        .number()
-        .int()
-        .min(0)
-        .optional()
-        .describe("Default payment terms in days"),
+      title: "Create Contact",
+      description: "Create a new contact in FreeAgent. Must provide either first_name and last_name, or organisation_name.",
+      inputSchema: {
+        first_name: z.string().optional().describe("Contact first name"),
+        last_name: z.string().optional().describe("Contact last name"),
+        organisation_name: z.string().optional().describe("Organisation name"),
+        email: z.string().optional().describe("Contact email address"),
+        phone_number: z.string().optional().describe("Contact phone number"),
+        address1: z.string().optional().describe("Address line 1"),
+        address2: z.string().optional().describe("Address line 2"),
+        address3: z.string().optional().describe("Address line 3"),
+        town: z.string().optional().describe("Town or city"),
+        postcode: z.string().optional().describe("Postal code"),
+        country: z.string().optional().describe("Country"),
+        default_payment_terms_in_days: z
+          .number()
+          .int()
+          .min(0)
+          .optional()
+          .describe("Default payment terms in days"),
+      },
     },
     async ({
       first_name,
@@ -125,28 +134,31 @@ export function registerContactTools(server: McpServer, client: FreeAgentClient)
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_update_contact",
-    "Update an existing contact in FreeAgent",
     {
-      contact_id: safeId.describe("The ID of the contact to update"),
-      first_name: z.string().optional().describe("Contact first name"),
-      last_name: z.string().optional().describe("Contact last name"),
-      organisation_name: z.string().optional().describe("Organisation name"),
-      email: z.string().optional().describe("Contact email address"),
-      phone_number: z.string().optional().describe("Contact phone number"),
-      address1: z.string().optional().describe("Address line 1"),
-      address2: z.string().optional().describe("Address line 2"),
-      address3: z.string().optional().describe("Address line 3"),
-      town: z.string().optional().describe("Town or city"),
-      postcode: z.string().optional().describe("Postal code"),
-      country: z.string().optional().describe("Country"),
-      default_payment_terms_in_days: z
-        .number()
-        .int()
-        .min(0)
-        .optional()
-        .describe("Default payment terms in days"),
+      title: "Update Contact",
+      description: "Update an existing contact in FreeAgent",
+      inputSchema: {
+        contact_id: safeId.describe("The ID of the contact to update"),
+        first_name: z.string().optional().describe("Contact first name"),
+        last_name: z.string().optional().describe("Contact last name"),
+        organisation_name: z.string().optional().describe("Organisation name"),
+        email: z.string().optional().describe("Contact email address"),
+        phone_number: z.string().optional().describe("Contact phone number"),
+        address1: z.string().optional().describe("Address line 1"),
+        address2: z.string().optional().describe("Address line 2"),
+        address3: z.string().optional().describe("Address line 3"),
+        town: z.string().optional().describe("Town or city"),
+        postcode: z.string().optional().describe("Postal code"),
+        country: z.string().optional().describe("Country"),
+        default_payment_terms_in_days: z
+          .number()
+          .int()
+          .min(0)
+          .optional()
+          .describe("Default payment terms in days"),
+      },
     },
     async ({
       contact_id,
@@ -188,11 +200,14 @@ export function registerContactTools(server: McpServer, client: FreeAgentClient)
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_delete_contact",
-    "Delete a contact from FreeAgent",
     {
-      contact_id: safeId.describe("The ID of the contact to delete"),
+      title: "Delete Contact",
+      description: "Delete a contact from FreeAgent",
+      inputSchema: {
+        contact_id: safeId.describe("The ID of the contact to delete"),
+      },
     },
     async ({ contact_id }) => {
       logToolCall("freeagent_delete_contact", { contact_id });

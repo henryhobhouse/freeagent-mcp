@@ -16,6 +16,14 @@ export default tseslint.config(
         { argsIgnorePattern: "^_" },
       ],
       "@typescript-eslint/no-explicit-any": "off",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.object.name='server'][callee.property.name='tool']",
+          message:
+            "server.tool() is deprecated in the MCP SDK: use server.registerTool(name, { title, description, inputSchema }, handler).",
+        },
+      ],
     },
   }
 );

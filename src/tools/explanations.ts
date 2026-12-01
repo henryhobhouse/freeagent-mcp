@@ -55,17 +55,20 @@ export function registerExplanationTools(server: McpServer, unversioned: FreeAge
   const refs = resourceRefs(client);
   const fields = explanationFields(refs);
 
-  server.tool(
+  server.registerTool(
     "freeagent_list_bank_transaction_explanations",
-    "List bank transaction explanations for a bank account. To find transactions that still need explaining, use freeagent_list_bank_transactions with view \"unexplained\".",
     {
-      bank_account: refs.bankAccount,
-      from_date: isoDate.optional().describe("Start date for filtering (YYYY-MM-DD)"),
-      to_date: isoDate.optional().describe("End date for filtering (YYYY-MM-DD)"),
-      updated_since: isoTimestamp
-        .optional()
-        .describe("Only return explanations updated since this ISO 8601 date"),
-      ...paginationParams,
+      title: "List Bank Transaction Explanations",
+      description: "List bank transaction explanations for a bank account. To find transactions that still need explaining, use freeagent_list_bank_transactions with view \"unexplained\".",
+      inputSchema: {
+        bank_account: refs.bankAccount,
+        from_date: isoDate.optional().describe("Start date for filtering (YYYY-MM-DD)"),
+        to_date: isoDate.optional().describe("End date for filtering (YYYY-MM-DD)"),
+        updated_since: isoTimestamp
+          .optional()
+          .describe("Only return explanations updated since this ISO 8601 date"),
+        ...paginationParams,
+      },
     },
     async (args) => {
       logToolCall("freeagent_list_bank_transaction_explanations", args);
@@ -78,11 +81,14 @@ export function registerExplanationTools(server: McpServer, unversioned: FreeAge
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_get_bank_transaction_explanation",
-    "Get a single bank transaction explanation from FreeAgent by ID",
     {
-      explanation_id: safeId.describe("The ID of the explanation to retrieve"),
+      title: "Get Bank Transaction Explanation",
+      description: "Get a single bank transaction explanation from FreeAgent by ID",
+      inputSchema: {
+        explanation_id: safeId.describe("The ID of the explanation to retrieve"),
+      },
     },
     async ({ explanation_id }) => {
       logToolCall("freeagent_get_bank_transaction_explanation", { explanation_id });
@@ -95,19 +101,22 @@ export function registerExplanationTools(server: McpServer, unversioned: FreeAge
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_create_bank_transaction_explanation",
-    "Explain a bank transaction in FreeAgent: categorise it, or match it to a bill, invoice, user or transfer. " +
-      "Set bank_transaction to explain an existing transaction, or bank_account to create the transaction along with its explanation. " +
-      "Attach receipts afterwards with freeagent_add_bank_transaction_explanation_attachments.",
     {
-      bank_transaction: refs.bankTransaction
-        .optional()
-        .describe("ID or URL of the bank transaction to explain. Give this or bank_account"),
-      bank_account: refs.bankAccount
-        .optional()
-        .describe("ID or URL of a bank account, to create a new transaction with this explanation. Give this or bank_transaction"),
-      ...fields,
+      title: "Create Bank Transaction Explanation",
+      description: "Explain a bank transaction in FreeAgent: categorise it, or match it to a bill, invoice, user or transfer. " +
+        "Set bank_transaction to explain an existing transaction, or bank_account to create the transaction along with its explanation. " +
+        "Attach receipts afterwards with freeagent_add_bank_transaction_explanation_attachments.",
+      inputSchema: {
+        bank_transaction: refs.bankTransaction
+          .optional()
+          .describe("ID or URL of the bank transaction to explain. Give this or bank_account"),
+        bank_account: refs.bankAccount
+          .optional()
+          .describe("ID or URL of a bank account, to create a new transaction with this explanation. Give this or bank_transaction"),
+        ...fields,
+      },
     },
     async (args) => {
       logToolCall("freeagent_create_bank_transaction_explanation", {
@@ -130,14 +139,17 @@ export function registerExplanationTools(server: McpServer, unversioned: FreeAge
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_update_bank_transaction_explanation",
-    "Update a bank transaction explanation, e.g. to correct or approve one FreeAgent guessed",
     {
-      explanation_id: safeId.describe("The ID of the explanation to update"),
-      ...fields,
-      dated_on: fields.dated_on.optional(),
-      gross_value: fields.gross_value.optional(),
+      title: "Update Bank Transaction Explanation",
+      description: "Update a bank transaction explanation, e.g. to correct or approve one FreeAgent guessed",
+      inputSchema: {
+        explanation_id: safeId.describe("The ID of the explanation to update"),
+        ...fields,
+        dated_on: fields.dated_on.optional(),
+        gross_value: fields.gross_value.optional(),
+      },
     },
     async ({ explanation_id, ...rest }) => {
       logToolCall("freeagent_update_bank_transaction_explanation", { explanation_id });
@@ -152,11 +164,14 @@ export function registerExplanationTools(server: McpServer, unversioned: FreeAge
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_delete_bank_transaction_explanation",
-    "Delete a bank transaction explanation, leaving the transaction unexplained",
     {
-      explanation_id: safeId.describe("The ID of the explanation to delete"),
+      title: "Delete Bank Transaction Explanation",
+      description: "Delete a bank transaction explanation, leaving the transaction unexplained",
+      inputSchema: {
+        explanation_id: safeId.describe("The ID of the explanation to delete"),
+      },
     },
     async ({ explanation_id }) => {
       logToolCall("freeagent_delete_bank_transaction_explanation", { explanation_id });
@@ -171,11 +186,14 @@ export function registerExplanationTools(server: McpServer, unversioned: FreeAge
 
   // ── Attachments ────────────────────────────────────────────────────
 
-  server.tool(
+  server.registerTool(
     "freeagent_list_bank_transaction_explanation_attachments",
-    "List the files attached to a bank transaction explanation. Save one locally with freeagent_download_attachment.",
     {
-      explanation_id: safeId.describe("The ID of the explanation"),
+      title: "List Bank Transaction Explanation Attachments",
+      description: "List the files attached to a bank transaction explanation. Save one locally with freeagent_download_attachment.",
+      inputSchema: {
+        explanation_id: safeId.describe("The ID of the explanation"),
+      },
     },
     async ({ explanation_id }) => {
       logToolCall("freeagent_list_bank_transaction_explanation_attachments", { explanation_id });
@@ -188,18 +206,21 @@ export function registerExplanationTools(server: McpServer, unversioned: FreeAge
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_add_bank_transaction_explanation_attachments",
-    `Attach local receipt or invoice files to a bank transaction explanation (up to ${MAX_FILES_PER_REQUEST} per call, 50 per explanation). ` +
-      "Files are read from FREEAGENT_ATTACHMENTS_DIR only.",
     {
-      explanation_id: safeId.describe("The ID of the explanation"),
-      attachment_paths: z
-        .array(z.string().min(1).max(1024))
-        .min(1)
-        .max(MAX_FILES_PER_REQUEST)
-        .describe(`Paths to local files to attach (PDF, PNG, JPEG or GIF, max ${mb(MAX_ATTACHMENT_BYTES)} each)`),
-      description: z.string().optional().describe("Description applied to each attached file"),
+      title: "Add Bank Transaction Explanation Attachments",
+      description: `Attach local receipt or invoice files to a bank transaction explanation (up to ${MAX_FILES_PER_REQUEST} per call, 50 per explanation). ` +
+        "Files are read from FREEAGENT_ATTACHMENTS_DIR only.",
+      inputSchema: {
+        explanation_id: safeId.describe("The ID of the explanation"),
+        attachment_paths: z
+          .array(z.string().min(1).max(1024))
+          .min(1)
+          .max(MAX_FILES_PER_REQUEST)
+          .describe(`Paths to local files to attach (PDF, PNG, JPEG or GIF, max ${mb(MAX_ATTACHMENT_BYTES)} each)`),
+        description: z.string().optional().describe("Description applied to each attached file"),
+      },
     },
     async ({ explanation_id, attachment_paths, description }) => {
       logToolCall("freeagent_add_bank_transaction_explanation_attachments", { explanation_id, attachment_paths });
@@ -217,12 +238,15 @@ export function registerExplanationTools(server: McpServer, unversioned: FreeAge
     }
   );
 
-  server.tool(
+  server.registerTool(
     "freeagent_remove_bank_transaction_explanation_attachment",
-    "Remove one file from a bank transaction explanation. Takes the attachment ID from its URL, e.g. https://api.freeagent.com/v2/attachments/123.",
     {
-      explanation_id: safeId.describe("The ID of the explanation"),
-      attachment_id: safeId.describe("The ID of the attachment to remove"),
+      title: "Remove Bank Transaction Explanation Attachment",
+      description: "Remove one file from a bank transaction explanation. Takes the attachment ID from its URL, e.g. https://api.freeagent.com/v2/attachments/123.",
+      inputSchema: {
+        explanation_id: safeId.describe("The ID of the explanation"),
+        attachment_id: safeId.describe("The ID of the attachment to remove"),
+      },
     },
     async ({ explanation_id, attachment_id }) => {
       logToolCall("freeagent_remove_bank_transaction_explanation_attachment", { explanation_id, attachment_id });
