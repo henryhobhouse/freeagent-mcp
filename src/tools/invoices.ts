@@ -71,7 +71,16 @@ export function registerInvoiceTools(server: McpServer, client: FreeAgentClient)
       reference: z.string().optional().describe("Invoice reference"),
       currency: z.string().optional().describe("Currency code (e.g. GBP, USD)"),
       exchange_rate: z.string().optional().describe("Exchange rate"),
-      payment_methods: z.string().optional().describe("Payment methods"),
+      payment_methods: z
+        .strictObject({
+          paypal: z.boolean().optional(),
+          gocardless_preauth: z.boolean().optional(),
+          gocardless_instant_bank_pay: z.boolean().optional(),
+          stripe: z.boolean().optional(),
+          tyl: z.boolean().optional(),
+        })
+        .optional()
+        .describe("Online payment methods to offer on the invoice, e.g. {\"stripe\": true}"),
       comments: z.string().optional().describe("Comments to appear on the invoice"),
       ec_status: z.string().optional().describe("EC status for EU VAT"),
       invoice_items: z.string().optional().describe("JSON string of array of invoice items. Each item has fields: item_type (Hours/Days/Weeks/Months/Years/Products/Comment/Rebilling), quantity (string), price (string), description (string)"),

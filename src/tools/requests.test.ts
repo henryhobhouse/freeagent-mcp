@@ -112,3 +112,16 @@ describe("projects and tasks", () => {
     ).toBe(true);
   });
 });
+
+describe("invoices", () => {
+  const contact = "https://api.freeagent.com/v2/contacts/1";
+  const base = { contact, dated_on: "2026-12-01", payment_terms_in_days: 30 };
+
+  it("send payment_methods as an object of flags", async () => {
+    const h = toolHarness(registerInvoiceTools);
+    await h.call("freeagent_create_invoice", { ...base, payment_methods: { stripe: true, paypal: false } });
+    expect(sent(h.client.postJson)[1].invoice.payment_methods).toEqual({ stripe: true, paypal: false });
+    expect(h.accepts("freeagent_create_invoice", { ...base, payment_methods: "stripe" })).toBe(false);
+    expect(h.accepts("freeagent_create_invoice", { ...base, payment_methods: { bitcoin: true } })).toBe(false);
+  });
+});
