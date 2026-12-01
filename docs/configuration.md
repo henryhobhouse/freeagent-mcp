@@ -24,7 +24,7 @@ To pin a specific version, append `@<version>` (e.g. `npm install -g freeagent-m
 Or build from source:
 
 ```bash
-git clone https://github.com/samaxbytez/freeagent-mcp.git
+git clone https://github.com/henryhobhouse/freeagent-mcp.git
 cd freeagent-mcp
 npm install
 npm run build

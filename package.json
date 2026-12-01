@@ -25,11 +25,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/samaxbytez/freeagent-mcp.git"
+    "url": "git+https://github.com/henryhobhouse/freeagent-mcp.git"
   },
-  "homepage": "https://github.com/samaxbytez/freeagent-mcp",
+  "homepage": "https://github.com/henryhobhouse/freeagent-mcp",
   "bugs": {
-    "url": "https://github.com/samaxbytez/freeagent-mcp/issues"
+    "url": "https://github.com/henryhobhouse/freeagent-mcp/issues"
   },
   "scripts": {
     "build": "node scripts/bundle.mjs",

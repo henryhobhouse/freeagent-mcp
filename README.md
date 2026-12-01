@@ -159,7 +159,7 @@ The whole map is [docs/README.md](docs/README.md).
 
 - [npm package](https://www.npmjs.com/package/freeagent-mcp-server)
 - [FreeAgent API docs](https://dev.freeagent.com/docs) and [quick start](https://dev.freeagent.com/docs/quick_start)
-- [Issues](https://github.com/samaxbytez/freeagent-mcp/issues)
+- [Issues](https://github.com/henryhobhouse/freeagent-mcp/issues)
 
 ## License
 
