@@ -346,3 +346,38 @@ describe("expenses", () => {
     expect(sent(h.client.putJson)).toEqual(["/expenses/3", { expense: change }]);
   });
 });
+
+describe("mileage claims", () => {
+  const h = toolHarness(registerExpenseTools);
+  const claim = {
+    user: "https://api.freeagent.com/v2/users/1",
+    category: "Mileage",
+    dated_on: "2026-12-01",
+    description: "Client visit",
+  };
+
+  it("need mileage and a vehicle, not a gross value", async () => {
+    const trip = { ...claim, mileage: "42", vehicle_type: "Car", engine_type: "Diesel", engine_size: "1601-2000cc", reclaim_mileage: 1 };
+    await h.call("freeagent_create_expense", trip);
+    expect(sent(h.client.postJson)).toEqual(["/expenses", { expense: trip }]);
+
+    const result = await h.call("freeagent_create_expense", { ...claim, mileage: "42" });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain("vehicle_type");
+  });
+
+  it("other expenses still need a gross value", async () => {
+    const result = await h.call("freeagent_create_expense", { ...claim, category: "https://api.freeagent.com/v2/categories/285" });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain("gross_value");
+  });
+
+  it("reclaim_mileage is 0 or 1", () => {
+    expect(h.accepts("freeagent_create_expense", { ...claim, mileage: "1", vehicle_type: "Bicycle", reclaim_mileage: 2 })).toBe(false);
+  });
+
+  it("settings come from /expenses/mileage_settings", async () => {
+    await h.call("freeagent_get_mileage_settings", {});
+    expect(sent(h.client.get)).toEqual(["/expenses/mileage_settings"]);
+  });
+});

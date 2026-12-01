@@ -7,12 +7,15 @@ import { readAttachment, attachmentPathSchema } from "../attachment.js";
 // Shared by create and update: update takes every field as optional.
 const expenseFields = {
   user: z.string().describe("URL of the user claiming the expense"),
-  category: z.string().describe("Category URL for the expense"),
+  category: z.string().describe('Category URL for the expense, or "Mileage" for a mileage claim'),
   dated_on: z.string().describe("Date of the expense (YYYY-MM-DD)"),
   description: z.string().describe("Description of the expense"),
   gross_value: z
     .string()
-    .describe('Gross value as a decimal string; negative for a cost the claimant paid, e.g. "-12.50"'),
+    .optional()
+    .describe(
+      'Gross value as a decimal string; negative for a cost the claimant paid, e.g. "-12.50". Required unless category is "Mileage"'
+    ),
   currency: z.string().optional().describe("Currency code (e.g. GBP, USD)"),
   sales_tax_rate: z.string().optional().describe("Sales tax rate as a decimal string"),
   project: z.string().optional().describe("Project URL, to rebill the expense to a project"),
@@ -22,7 +25,36 @@ const expenseFields = {
     .optional()
     .describe("Markup or price factor; required when rebill_type is markup or price"),
   receipt_reference: z.string().optional().describe("Receipt reference for the expense"),
+  // Mileage claims (category "Mileage"): FreeAgent works out the value from these.
+  mileage: z.string().optional().describe('Miles travelled, for a mileage claim, e.g. "42"'),
+  vehicle_type: z.enum(["Car", "Motorcycle", "Bicycle"]).optional().describe("Vehicle, for a mileage claim"),
+  engine_type: z
+    .string()
+    .optional()
+    .describe(
+      'Car or motorcycle engine: Petrol (default), Diesel, LPG, Electric, "Electric (Home charger)" or "Electric (Public charger)". The options valid on a date are in freeagent_get_mileage_settings'
+    ),
+  engine_size: z
+    .string()
+    .optional()
+    .describe('Car or motorcycle engine size, e.g. "1401-2000cc", as listed by freeagent_get_mileage_settings'),
+  reclaim_mileage: z
+    .union([z.literal(0), z.literal(1)])
+    .optional()
+    .describe("1 to reclaim at HMRC's approved mileage (AMAP) rate; 0 (default) to only rebill"),
+  have_vat_receipt: z.boolean().optional().describe("Whether there is a VAT receipt for fuel, when reclaiming"),
 };
+
+/** What FreeAgent requires of a new expense beyond the schema's own required fields. */
+function checkNewExpense(fields: { category: string; gross_value?: string; mileage?: string; vehicle_type?: string }) {
+  if (fields.category === "Mileage") {
+    if (fields.mileage === undefined || fields.vehicle_type === undefined) {
+      throw new Error("A mileage claim needs mileage and vehicle_type");
+    }
+  } else if (fields.gross_value === undefined) {
+    throw new Error('gross_value is required unless category is "Mileage"');
+  }
+}
 
 export function registerExpenseTools(server: McpServer, client: FreeAgentClient): void {
   server.tool(
@@ -96,6 +128,7 @@ export function registerExpenseTools(server: McpServer, client: FreeAgentClient)
         attachment_path,
       });
       try {
+        checkNewExpense(fields);
         const expense = definedOnly(fields);
         if (attachment_path !== undefined) expense.attachment = await readAttachment(attachment_path);
 
@@ -139,6 +172,21 @@ export function registerExpenseTools(server: McpServer, client: FreeAgentClient)
       logToolCall("freeagent_delete_expense", { expense_id });
       try {
         const data = await client.deleteReq(`/expenses/${expense_id}`);
+        return jsonResponse(data);
+      } catch (error) {
+        return errorResponse(error);
+      }
+    }
+  );
+
+  server.tool(
+    "freeagent_get_mileage_settings",
+    "Get FreeAgent's mileage settings: the engine types and sizes valid for a mileage claim on each date range, and the mileage rates",
+    {},
+    async () => {
+      logToolCall("freeagent_get_mileage_settings");
+      try {
+        const data = await client.get("/expenses/mileage_settings");
         return jsonResponse(data);
       } catch (error) {
         return errorResponse(error);

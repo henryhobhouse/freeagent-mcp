@@ -133,11 +133,11 @@ describe("registerInvoiceTools", () => {
 });
 
 describe("registerExpenseTools", () => {
-  it("registers 5 tools", () => {
+  it("registers 6 tools", () => {
     const { server, tools } = createMockServer();
     const client = createMockClient();
     registerExpenseTools(server, client);
-    expect(tools.size).toBe(5);
+    expect(tools.size).toBe(6);
   });
 
   it("freeagent_create_expense sends wrapped body", async () => {
