@@ -7,6 +7,7 @@ import { registerInvoiceTools } from "./invoices.js";
 import { registerCreditNoteTools } from "./credit-notes.js";
 import { registerBillTools } from "./bills.js";
 import { registerEstimateTools } from "./estimates.js";
+import { registerBankingTools } from "./banking.js";
 
 silenceToolLogs();
 
@@ -71,5 +72,18 @@ describe("estimates", () => {
       expect(Object.keys(h.schema(tool).shape)).not.toContain("comments");
       expect(Object.keys(h.schema(tool).shape)).not.toContain("payment_terms_in_days");
     }
+  });
+});
+
+describe("bank accounts", () => {
+  it("require name and opening balance, not the bank's name", async () => {
+    const h = toolHarness(registerBankingTools);
+    const tool = "freeagent_create_bank_account";
+    expect(h.accepts(tool, { type: "StandardBankAccount", name: "Current" })).toBe(false);
+    await h.call(tool, { type: "StandardBankAccount", name: "Current", opening_balance: "0.00" });
+    expect(sent(h.client.postJson)).toEqual([
+      "/bank_accounts",
+      { bank_account: { type: "StandardBankAccount", name: "Current", opening_balance: "0.00" } },
+    ]);
   });
 });

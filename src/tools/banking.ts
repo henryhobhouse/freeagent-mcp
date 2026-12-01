@@ -53,9 +53,11 @@ export function registerBankingTools(server: McpServer, client: FreeAgentClient)
         .enum(["StandardBankAccount", "CreditCardAccount", "EcommerceAccount"])
         .describe("The type of bank account"),
       name: z.string().describe("Name for the bank account"),
-      bank_name: z.string().describe("Name of the bank"),
+      opening_balance: z
+        .string()
+        .describe('Balance at the company\'s FreeAgent start date, e.g. "0.00"'),
+      bank_name: z.string().optional().describe("Name of the bank"),
       currency: z.string().optional().describe("Currency code (e.g. GBP, USD)"),
-      opening_balance: z.string().optional().describe("Opening balance amount"),
       is_personal: z.boolean().optional().describe("Whether this is a personal account"),
       is_primary: z.boolean().optional().describe("Whether this is the primary account"),
       account_number: z.string().optional().describe("Bank account number"),
