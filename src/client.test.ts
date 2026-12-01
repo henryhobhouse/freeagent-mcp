@@ -9,6 +9,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -311,6 +312,52 @@ describe("FreeAgentClient - error handling", () => {
     } as Response);
     const client = new FreeAgentClient("token");
     await expect(client.get("/invoices")).rejects.toThrow(/rate limit reached; retry after 60 seconds/);
+  });
+
+  const rateLimited = (retryAfter: string) =>
+    ({
+      ok: false,
+      status: 429,
+      headers: new Headers({ "Retry-After": retryAfter }),
+      text: async () => "You must not exceed 120 requests per 60 seconds",
+    }) as Response;
+
+  it("waits out a short Retry-After and repeats a read once", async () => {
+    vi.useFakeTimers();
+    mockFetch.mockResolvedValueOnce(rateLimited("2")).mockResolvedValueOnce(mockOk({ invoices: [] }));
+    const client = new FreeAgentClient("token");
+
+    const result = client.get("/invoices");
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(result).resolves.toEqual({ invoices: [] });
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives up after one retry", async () => {
+    vi.useFakeTimers();
+    mockFetch.mockResolvedValueOnce(rateLimited("1")).mockResolvedValueOnce(rateLimited("1"));
+    const client = new FreeAgentClient("token");
+
+    const result = expect(client.get("/invoices")).rejects.toThrow(/rate limit reached; retry after 1 seconds/);
+    await vi.advanceTimersByTimeAsync(1000);
+    await result;
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not wait out a long Retry-After", async () => {
+    mockFetch.mockResolvedValueOnce(rateLimited("60"));
+    const client = new FreeAgentClient("token");
+    await expect(client.get("/invoices")).rejects.toThrow(/retry after 60 seconds/);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("never repeats a write", async () => {
+    mockFetch.mockResolvedValueOnce(rateLimited("1"));
+    const client = new FreeAgentClient("token");
+    await expect(client.postJson("/invoices", { invoice: {} })).rejects.toThrow(/rate limit/);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
   it("returns safe fallback for malformed error body", async () => {

@@ -15,6 +15,12 @@ The auth flow will automatically fall back to manual paste mode. Just paste the 
 **401 Unauthorized errors**
 Your tokens may have been revoked. Re-run `npx freeagent-mcp-server auth` to re-authenticate.
 
+**"FreeAgent rate limit reached"**
+FreeAgent allows each user 120 requests a minute and 3,600 an hour. A list or get
+call that is rate limited waits out a short `Retry-After` (up to 15 seconds) and
+tries once more; otherwise the error says how long to wait. Large exports are
+gentler with `per_page` at 100, which needs fewer requests.
+
 **"FreeAgent API error (403)"**
 Your token may not have the required permission level. Check that your FreeAgent app has the appropriate access scopes.
 

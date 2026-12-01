@@ -1,5 +1,18 @@
 const DEFAULT_BASE_URL = "https://api.freeagent.com/v2";
 export const REQUEST_TIMEOUT_MS = 30_000;
+/** The longest Retry-After a read waits out before trying once more. */
+export const MAX_RETRY_WAIT_MS = 15_000;
+
+/** How long a 429 response asks the client to wait, from Retry-After in seconds or as a date. */
+function retryAfterMs(response: Response): number | undefined {
+  const value = response.headers?.get("retry-after")?.trim();
+  if (!value) return undefined;
+  if (/^\d+$/.test(value)) return Number(value) * 1000;
+  const at = Date.parse(value);
+  return Number.isNaN(at) ? undefined : Math.max(0, at - Date.now());
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export class FreeAgentApiError extends Error {
   public readonly status: number;
@@ -209,13 +222,28 @@ export class FreeAgentClient {
     if (body) headers["Content-Type"] = "application/json";
     if (this.apiVersion) headers["X-Api-Version"] = this.apiVersion;
 
-    const response = await fetch(url.toString(), {
-      method,
-      headers,
-      body: body ? JSON.stringify(body) : undefined,
-      // A stalled connection would otherwise leave the tool call pending forever.
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+    const attempt = () =>
+      fetch(url.toString(), {
+        method,
+        headers,
+        body: body ? JSON.stringify(body) : undefined,
+        // A stalled connection would otherwise leave the tool call pending forever.
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+
+    let response = await attempt();
+
+    // FreeAgent answers 429 until its per-minute or per-hour window resets. A read
+    // can safely be repeated, so wait out a short Retry-After once rather than fail
+    // the tool call; a longer wait, or a write, goes back to the caller.
+    if (response.status === 429 && method === "GET") {
+      const wait = retryAfterMs(response);
+      if (wait !== undefined && wait <= MAX_RETRY_WAIT_MS) {
+        await response.text().catch(() => undefined);
+        await sleep(wait);
+        response = await attempt();
+      }
+    }
 
     if (!response.ok) {
       throw parseApiError(response, await response.text());
