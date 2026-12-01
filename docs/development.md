@@ -44,7 +44,7 @@ src/
     ├── tasks.ts          # 5 tools
     ├── timeslips.ts      # 7 tools
     ├── invoices.ts       # 9 tools
-    ├── estimates.ts      # 7 tools
+    ├── estimates.ts      # 10 tools
     ├── bills.ts          # 5 tools
     ├── credit-notes.ts   # 7 tools
     ├── expenses.ts       # 5 tools

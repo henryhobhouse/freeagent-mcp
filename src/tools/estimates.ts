@@ -183,4 +183,64 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
       }
     }
   );
+
+  // Estimate items have their own endpoints: unlike invoices, an estimate's items
+  // can't be changed through the estimate itself.
+  server.tool(
+    "freeagent_create_estimate_item",
+    "Add a line item to an existing estimate",
+    {
+      estimate_id: safeId.describe("The ID of the estimate to add the item to"),
+      ...estimateItem.shape,
+    },
+    async ({ estimate_id, ...item }) => {
+      logToolCall("freeagent_create_estimate_item", { estimate_id, ...item });
+      try {
+        const data = await client.postJson("/estimate_items", {
+          estimate: client.resourceUrl(`/estimates/${estimate_id}`),
+          estimate_item: definedOnly(item),
+        });
+        return jsonResponse(data);
+      } catch (error) {
+        return errorResponse(error);
+      }
+    }
+  );
+
+  server.tool(
+    "freeagent_update_estimate_item",
+    "Change a line item on an estimate. Takes the item ID from its URL, e.g. https://api.freeagent.com/v2/estimate_items/123.",
+    {
+      estimate_item_id: safeId.describe("The ID of the estimate item"),
+      ...estimateItem.partial().shape,
+    },
+    async ({ estimate_item_id, ...item }) => {
+      logToolCall("freeagent_update_estimate_item", { estimate_item_id, ...item });
+      try {
+        const data = await client.putJson(`/estimate_items/${estimate_item_id}`, {
+          estimate_item: definedOnly(item),
+        });
+        return jsonResponse(data);
+      } catch (error) {
+        return errorResponse(error);
+      }
+    }
+  );
+
+  server.tool(
+    "freeagent_delete_estimate_item",
+    "Delete a line item from an estimate. Takes the item ID from its URL, e.g. https://api.freeagent.com/v2/estimate_items/123.",
+    {
+      estimate_item_id: safeId.describe("The ID of the estimate item"),
+    },
+    async ({ estimate_item_id }) => {
+      logToolCall("freeagent_delete_estimate_item", { estimate_item_id });
+      try {
+        const data = await client.deleteReq(`/estimate_items/${estimate_item_id}`);
+        return jsonResponse(data);
+      } catch (error) {
+        return errorResponse(error);
+      }
+    }
+  );
 }

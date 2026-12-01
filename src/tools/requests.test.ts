@@ -268,3 +268,23 @@ describe("changing line items", () => {
     expect(h.accepts("freeagent_update_bill", { bill_id: "9", bill_items: [{ description: "x" }] })).toBe(false);
   });
 });
+
+describe("estimate items", () => {
+  const h = toolHarness(registerEstimateTools);
+  const item = { item_type: "Days", quantity: "3", price: "500.00", description: "Discovery" };
+
+  it("are added with the estimate's URL alongside the item", async () => {
+    await h.call("freeagent_create_estimate_item", { estimate_id: "4", ...item });
+    expect(sent(h.client.postJson)).toEqual([
+      "/estimate_items",
+      { estimate: "https://api.freeagent.com/v2/estimates/4", estimate_item: item },
+    ]);
+  });
+
+  it("are changed and deleted through their own endpoint", async () => {
+    await h.call("freeagent_update_estimate_item", { estimate_item_id: "8", price: "450.00" });
+    expect(sent(h.client.putJson)).toEqual(["/estimate_items/8", { estimate_item: { price: "450.00" } }]);
+    await h.call("freeagent_delete_estimate_item", { estimate_item_id: "8" });
+    expect(sent(h.client.deleteReq)).toEqual(["/estimate_items/8"]);
+  });
+});

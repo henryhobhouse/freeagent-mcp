@@ -1,6 +1,6 @@
 # Tools
 
-87 tools, one file per FreeAgent resource in `src/tools/`. Every tool name starts
+90 tools, one file per FreeAgent resource in `src/tools/`. Every tool name starts
 with `freeagent_`. The counts in the headings come from the `server.tool(` and
 `server.registerTool(` calls in each file; run `/sync-tool-count` after adding,
 removing or renaming one.
@@ -94,7 +94,7 @@ registers only the read-only tools: see [security.md](security.md#read-only-mode
 | `freeagent_mark_invoice_as_cancelled` | Cancel an invoice | `PUT /invoices/:id/transitions/mark_as_cancelled` |
 | `freeagent_send_invoice_email` | Email an invoice | `POST /invoices/:id/send_email` |
 
-## Estimates (7 tools)
+## Estimates (10 tools)
 
 | Tool | Description | API Endpoint |
 |------|-------------|-------------|
@@ -105,6 +105,9 @@ registers only the read-only tools: see [security.md](security.md#read-only-mode
 | `freeagent_delete_estimate` | Delete an estimate | `DELETE /estimates/:id` |
 | `freeagent_mark_estimate_as_sent` | Mark estimate as sent | `PUT /estimates/:id/transitions/mark_as_sent` |
 | `freeagent_mark_estimate_as_approved` | Mark estimate as approved | `PUT /estimates/:id/transitions/mark_as_approved` |
+| `freeagent_create_estimate_item` | Add a line item to an estimate | `POST /estimate_items` |
+| `freeagent_update_estimate_item` | Change a line item on an estimate | `PUT /estimate_items/:id` |
+| `freeagent_delete_estimate_item` | Delete a line item from an estimate | `DELETE /estimate_items/:id` |
 
 ## Bills (5 tools)
 
