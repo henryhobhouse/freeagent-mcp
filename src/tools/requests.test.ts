@@ -2,7 +2,7 @@
 // (https://dev.freeagent.com/docs). Tools are called through their input schema,
 // as the MCP SDK calls them, so a field the schema rejects or renames shows up here.
 import { describe, it, expect } from "vitest";
-import { toolHarness, silenceToolLogs } from "./test-helpers.js";
+import { toolHarness, sent, silenceToolLogs } from "./test-helpers.js";
 import { registerInvoiceTools } from "./invoices.js";
 import { registerCreditNoteTools } from "./credit-notes.js";
 import { registerBillTools } from "./bills.js";
@@ -46,5 +46,30 @@ describe("list view filters", () => {
   it("passes the view through as a query parameter", async () => {
     await h.call("freeagent_list_invoices", { view: "last_3_months" });
     expect(h.client.getList).toHaveBeenCalledWith("/invoices", { view: "last_3_months" });
+  });
+});
+
+describe("estimates", () => {
+  it("send notes, FreeAgent's field for the estimate's additional text", async () => {
+    const h = toolHarness(registerEstimateTools);
+    await h.call("freeagent_create_estimate", {
+      contact: "https://api.freeagent.com/v2/contacts/1",
+      estimate_type: "Quote",
+      dated_on: "2026-12-01",
+      currency: "GBP",
+      notes: "Valid for 30 days",
+    });
+    expect(sent(h.client.postJson)[1].estimate).toMatchObject({ notes: "Valid for 30 days" });
+
+    await h.call("freeagent_update_estimate", { estimate_id: "7", notes: "Revised" });
+    expect(sent(h.client.putJson)).toEqual(["/estimates/7", { estimate: { notes: "Revised" } }]);
+  });
+
+  it("have no comments or payment terms fields", () => {
+    const h = toolHarness(registerEstimateTools);
+    for (const tool of ["freeagent_create_estimate", "freeagent_update_estimate"]) {
+      expect(Object.keys(h.schema(tool).shape)).not.toContain("comments");
+      expect(Object.keys(h.schema(tool).shape)).not.toContain("payment_terms_in_days");
+    }
   });
 });

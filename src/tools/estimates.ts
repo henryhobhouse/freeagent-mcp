@@ -69,11 +69,7 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
       dated_on: z.string().describe("Estimate date (YYYY-MM-DD)"),
       currency: z.string().describe("Currency code"),
       reference: z.string().optional().describe("Estimate reference"),
-      payment_terms_in_days: z
-        .number()
-        .optional()
-        .describe("Payment terms in days"),
-      comments: z.string().optional().describe("Comments on the estimate"),
+      notes: z.string().optional().describe("Additional text shown on the estimate"),
       estimate_items: z
         .string()
         .optional()
@@ -85,8 +81,7 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
       dated_on,
       currency,
       reference,
-      payment_terms_in_days,
-      comments,
+      notes,
       estimate_items,
     }) => {
       logToolCall("freeagent_create_estimate", { contact, estimate_type, dated_on, currency });
@@ -97,8 +92,7 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
           dated_on,
           currency,
           reference,
-          payment_terms_in_days,
-          comments,
+          notes,
         });
         if (estimate_items !== undefined) estimate.estimate_items = JSON.parse(estimate_items);
 
@@ -117,12 +111,8 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
     {
       estimate_id: safeId.describe("The estimate ID"),
       dated_on: z.string().optional().describe("Estimate date (YYYY-MM-DD)"),
-      payment_terms_in_days: z
-        .number()
-        .optional()
-        .describe("Payment terms in days"),
       reference: z.string().optional().describe("Estimate reference"),
-      comments: z.string().optional().describe("Comments on the estimate"),
+      notes: z.string().optional().describe("Additional text shown on the estimate"),
     },
     async ({ estimate_id, ...rest }) => {
       logToolCall("freeagent_update_estimate", { estimate_id, ...rest });
