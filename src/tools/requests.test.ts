@@ -322,3 +322,27 @@ describe("invoice email", () => {
     expect(h.client.postJson).not.toHaveBeenCalled();
   });
 });
+
+describe("expenses", () => {
+  const h = toolHarness(registerExpenseTools);
+  const expense = {
+    user: "https://api.freeagent.com/v2/users/1",
+    category: "https://api.freeagent.com/v2/categories/285",
+    dated_on: "2026-12-01",
+    description: "Train to client",
+    gross_value: "-42.10",
+  };
+
+  it("rebill to a project by cost, markup or price", async () => {
+    const rebill = { project: "https://api.freeagent.com/v2/projects/2", rebill_type: "markup", rebill_factor: "0.1" };
+    await h.call("freeagent_create_expense", { ...expense, ...rebill });
+    expect(sent(h.client.postJson)).toEqual(["/expenses", { expense: { ...expense, ...rebill } }]);
+    expect(h.accepts("freeagent_create_expense", { ...expense, rebill_type: "at_cost" })).toBe(false);
+  });
+
+  it("can change the claimant, currency and rebilling on update", async () => {
+    const change = { user: "https://api.freeagent.com/v2/users/2", currency: "EUR", rebill_type: "cost" };
+    await h.call("freeagent_update_expense", { expense_id: "3", ...change });
+    expect(sent(h.client.putJson)).toEqual(["/expenses/3", { expense: change }]);
+  });
+});

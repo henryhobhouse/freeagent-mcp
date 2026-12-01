@@ -4,6 +4,26 @@ import { FreeAgentClient } from "../client.js";
 import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly } from "../utils.js";
 import { readAttachment, attachmentPathSchema } from "../attachment.js";
 
+// Shared by create and update: update takes every field as optional.
+const expenseFields = {
+  user: z.string().describe("URL of the user claiming the expense"),
+  category: z.string().describe("Category URL for the expense"),
+  dated_on: z.string().describe("Date of the expense (YYYY-MM-DD)"),
+  description: z.string().describe("Description of the expense"),
+  gross_value: z
+    .string()
+    .describe('Gross value as a decimal string; negative for a cost the claimant paid, e.g. "-12.50"'),
+  currency: z.string().optional().describe("Currency code (e.g. GBP, USD)"),
+  sales_tax_rate: z.string().optional().describe("Sales tax rate as a decimal string"),
+  project: z.string().optional().describe("Project URL, to rebill the expense to a project"),
+  rebill_type: z.enum(["cost", "markup", "price"]).optional().describe("How to rebill to the project"),
+  rebill_factor: z
+    .string()
+    .optional()
+    .describe("Markup or price factor; required when rebill_type is markup or price"),
+  receipt_reference: z.string().optional().describe("Receipt reference for the expense"),
+};
+
 export function registerExpenseTools(server: McpServer, client: FreeAgentClient): void {
   server.tool(
     "freeagent_list_expenses",
@@ -64,54 +84,19 @@ export function registerExpenseTools(server: McpServer, client: FreeAgentClient)
     "freeagent_create_expense",
     "Create a new expense in FreeAgent",
     {
-      user: z.string().describe("User URL for the expense owner"),
-      category: z.string().describe("Category URL for the expense"),
-      dated_on: z.string().describe("Date of the expense (YYYY-MM-DD)"),
-      gross_value: z.string().describe("Gross value as a decimal string"),
-      currency: z.string().optional().describe("Currency code (e.g. GBP, USD)"),
-      description: z.string().describe("Description of the expense"),
-      sales_tax_rate: z
-        .string()
-        .optional()
-        .describe("Sales tax rate as a decimal string"),
-      project: z.string().optional().describe("Project URL to associate with"),
-      rebill_type: z
-        .string()
-        .optional()
-        .describe("Rebill type for the expense"),
-      receipt_reference: z
-        .string()
-        .optional()
-        .describe("Receipt reference for the expense"),
+      ...expenseFields,
       attachment_path: attachmentPathSchema,
     },
-    async ({
-      user,
-      category,
-      dated_on,
-      gross_value,
-      currency,
-      description,
-      sales_tax_rate,
-      project,
-      rebill_type,
-      receipt_reference,
-      attachment_path,
-    }) => {
-      logToolCall("freeagent_create_expense", { user, category, dated_on, gross_value, attachment_path });
+    async ({ attachment_path, ...fields }) => {
+      logToolCall("freeagent_create_expense", {
+        user: fields.user,
+        category: fields.category,
+        dated_on: fields.dated_on,
+        gross_value: fields.gross_value,
+        attachment_path,
+      });
       try {
-        const expense = definedOnly({
-          user,
-          category,
-          dated_on,
-          gross_value,
-          currency,
-          description,
-          sales_tax_rate,
-          project,
-          rebill_type,
-          receipt_reference,
-        });
+        const expense = definedOnly(fields);
         if (attachment_path !== undefined) expense.attachment = await readAttachment(attachment_path);
 
         const data = await client.postJson("/expenses", { expense });
@@ -127,49 +112,13 @@ export function registerExpenseTools(server: McpServer, client: FreeAgentClient)
     "Update an existing expense in FreeAgent",
     {
       expense_id: safeId.describe("The ID of the expense to update"),
-      category: z.string().optional().describe("Category URL for the expense"),
-      dated_on: z
-        .string()
-        .optional()
-        .describe("Date of the expense (YYYY-MM-DD)"),
-      gross_value: z
-        .string()
-        .optional()
-        .describe("Gross value as a decimal string"),
-      description: z.string().optional().describe("Description of the expense"),
-      sales_tax_rate: z
-        .string()
-        .optional()
-        .describe("Sales tax rate as a decimal string"),
-      project: z.string().optional().describe("Project URL to associate with"),
-      receipt_reference: z
-        .string()
-        .optional()
-        .describe("Receipt reference for the expense"),
+      ...z.object(expenseFields).partial().shape,
       attachment_path: attachmentPathSchema,
     },
-    async ({
-      expense_id,
-      category,
-      dated_on,
-      gross_value,
-      description,
-      sales_tax_rate,
-      project,
-      receipt_reference,
-      attachment_path,
-    }) => {
+    async ({ expense_id, attachment_path, ...fields }) => {
       logToolCall("freeagent_update_expense", { expense_id, attachment_path });
       try {
-        const expense = definedOnly({
-          category,
-          dated_on,
-          gross_value,
-          description,
-          sales_tax_rate,
-          project,
-          receipt_reference,
-        });
+        const expense = definedOnly(fields);
         if (attachment_path !== undefined) expense.attachment = await readAttachment(attachment_path);
 
         const data = await client.putJson(`/expenses/${expense_id}`, { expense });
