@@ -21,6 +21,9 @@ startCommand:
       freeagentEnableSensitiveTools:
         type: string
         description: Set to "true" to enable user management, invoice emailing, adding bank accounts and changing contact emails (off by default)
+      freeagentToolsets:
+        type: string
+        description: Comma-separated tool groups to load, e.g. "invoices,contacts,banking" (defaults to all)
       freeagentAttachmentsDir:
         type: string
         description: Directory attachment_path may read receipts from. Required to attach files to expenses and bills.
@@ -34,6 +37,7 @@ startCommand:
         ...(config.freeagentSandbox ? { FREEAGENT_SANDBOX: config.freeagentSandbox } : {}),
         ...(config.freeagentAccessToken ? { FREEAGENT_ACCESS_TOKEN: config.freeagentAccessToken } : {}),
         ...(config.freeagentEnableSensitiveTools ? { FREEAGENT_ENABLE_SENSITIVE_TOOLS: config.freeagentEnableSensitiveTools } : {}),
+        ...(config.freeagentToolsets ? { FREEAGENT_TOOLSETS: config.freeagentToolsets } : {}),
         ...(config.freeagentAttachmentsDir ? { FREEAGENT_ATTACHMENTS_DIR: config.freeagentAttachmentsDir } : {})
       }
     })

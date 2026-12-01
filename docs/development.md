@@ -29,7 +29,8 @@ CI runs lint, type-check, tests and build on Node 24 for every pull request
 
 ```
 src/
-├── index.ts            # Entry point: builds the server, wires the client, registers every tool group
+├── index.ts            # Entry point: builds the server, wires the client, registers the chosen tool groups
+├── toolsets.ts         # Which tool files make up each FREEAGENT_TOOLSETS group
 ├── auth.ts             # OAuth2 flow, the callback server, token storage and refresh
 ├── client.ts           # FreeAgentClient: fetch wrapper, path and origin checks, pagination
 ├── policy.ts           # MCP annotations for every tool; sensitive tools behind an opt-in

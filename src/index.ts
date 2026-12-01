@@ -6,22 +6,7 @@ import { FreeAgentClient } from "./client.js";
 import { runAuthFlow, getValidAccessToken, getApiBase } from "./auth.js";
 import type { OAuthConfig } from "./auth.js";
 import { withToolPolicy } from "./policy.js";
-import { registerCompanyTools } from "./tools/company.js";
-import { registerUserTools } from "./tools/users.js";
-import { registerContactTools } from "./tools/contacts.js";
-import { registerProjectTools } from "./tools/projects.js";
-import { registerTaskTools } from "./tools/tasks.js";
-import { registerTimeslipTools } from "./tools/timeslips.js";
-import { registerInvoiceTools } from "./tools/invoices.js";
-import { registerEstimateTools } from "./tools/estimates.js";
-import { registerBillTools } from "./tools/bills.js";
-import { registerCreditNoteTools } from "./tools/credit-notes.js";
-import { registerExpenseTools } from "./tools/expenses.js";
-import { registerBankingTools } from "./tools/banking.js";
-import { registerCategoryTools } from "./tools/categories.js";
-import { registerAccountingTools } from "./tools/accounting.js";
-import { registerAttachmentTools } from "./tools/attachments.js";
-import { registerExplanationTools } from "./tools/explanations.js";
+import { TOOLSETS, parseToolsets, registerToolsets } from "./toolsets.js";
 
 // Inlined from package.json by scripts/bundle.mjs.
 declare const PACKAGE_VERSION: string;
@@ -34,6 +19,16 @@ const FREEAGENT_BASE_URL = process.env.FREEAGENT_BASE_URL;
 const FREEAGENT_ENABLE_SENSITIVE_TOOLS =
   process.env.FREEAGENT_ENABLE_SENSITIVE_TOOLS === "true";
 const FREEAGENT_READ_ONLY = parseReadOnly(process.env.FREEAGENT_READ_ONLY);
+const FREEAGENT_TOOLSETS = parseToolsetsOrExit(process.env.FREEAGENT_TOOLSETS);
+
+function parseToolsetsOrExit(value: string | undefined): string[] {
+  try {
+    return parseToolsets(value);
+  } catch (error) {
+    console.error((error as Error).message);
+    process.exit(1);
+  }
+}
 
 // A safety switch must fail closed: FREEAGENT_READ_ONLY=1 or TRUE silently starting
 // with every write tool would be worse than refusing to start.
@@ -104,37 +99,29 @@ if (process.argv[2] === "auth") {
     );
   }
 
+  const instructions: string[] = [];
+  if (FREEAGENT_READ_ONLY) {
+    instructions.push(
+      "This FreeAgent server is in read-only mode (FREEAGENT_READ_ONLY): only list and get tools exist. " +
+        "Nothing can be created, changed, deleted or sent; say so rather than looking for a tool."
+    );
+  }
+  if (FREEAGENT_TOOLSETS.length < Object.keys(TOOLSETS).length) {
+    instructions.push(
+      `Only these FreeAgent tool groups are loaded (FREEAGENT_TOOLSETS): ${FREEAGENT_TOOLSETS.join(", ")}. ` +
+        "Other parts of FreeAgent can't be reached from here; say so rather than looking for a tool."
+    );
+  }
   const server = new McpServer(
     { name: "freeagent-mcp", version: PACKAGE_VERSION },
-    FREEAGENT_READ_ONLY
-      ? {
-          instructions:
-            "This FreeAgent server is in read-only mode (FREEAGENT_READ_ONLY): only list and get tools exist. " +
-            "Nothing can be created, changed, deleted or sent; say so rather than looking for a tool.",
-        }
-      : undefined
+    instructions.length ? { instructions: instructions.join(" ") } : undefined
   );
   const tools = withToolPolicy(server, {
     allowSensitive: FREEAGENT_ENABLE_SENSITIVE_TOOLS,
     readOnly: FREEAGENT_READ_ONLY,
   });
 
-  registerCompanyTools(tools, client);
-  registerUserTools(tools, client);
-  registerContactTools(tools, client);
-  registerProjectTools(tools, client);
-  registerTaskTools(tools, client);
-  registerTimeslipTools(tools, client);
-  registerInvoiceTools(tools, client);
-  registerEstimateTools(tools, client);
-  registerBillTools(tools, client);
-  registerCreditNoteTools(tools, client);
-  registerExpenseTools(tools, client);
-  registerBankingTools(tools, client);
-  registerExplanationTools(tools, client);
-  registerCategoryTools(tools, client);
-  registerAccountingTools(tools, client);
-  registerAttachmentTools(tools, client);
+  registerToolsets(tools, client, FREEAGENT_TOOLSETS);
 
   async function main() {
     const transport = new StdioServerTransport();

@@ -72,6 +72,20 @@ const unknown = spawnSync(process.execPath, ["build/index.js"], {
 });
 check(unknown.status === 1, `an unrecognised FREEAGENT_READ_ONLY started the server (exit ${unknown.status})`);
 
+const invoicing = await listTools({ FREEAGENT_TOOLSETS: "invoices,contacts" });
+check(
+  invoicing.tools.some((t) => t.name === "freeagent_list_invoices") &&
+    invoicing.tools.some((t) => t.name === "freeagent_list_contacts") &&
+    !invoicing.tools.some((t) => t.name === "freeagent_list_bills"),
+  "FREEAGENT_TOOLSETS=invoices,contacts did not limit the tools to those groups"
+);
+const typo = spawnSync(process.execPath, ["build/index.js"], {
+  env: { PATH: process.env.PATH ?? "", FREEAGENT_ACCESS_TOKEN: "smoke-test", FREEAGENT_TOOLSETS: "invoice" },
+  input: "",
+  timeout: 10_000,
+});
+check(typo.status === 1, `an unknown FREEAGENT_TOOLSETS started the server (exit ${typo.status})`);
+
 if (failures.length) {
   console.error(`Smoke test failed:\n- ${failures.join("\n- ")}`);
   process.exit(1);

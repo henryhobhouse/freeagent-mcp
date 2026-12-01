@@ -5,6 +5,17 @@ with `freeagent_`. The counts in the headings come from the `server.tool(` and
 `server.registerTool(` calls in each file; run `/sync-tool-count` after adding,
 removing or renaming one.
 
+## Toolsets
+
+Each tool's definition goes to the model in every conversation, so if a job needs
+only part of FreeAgent, set `FREEAGENT_TOOLSETS` to a comma-separated list of
+groups: `company`, `users`, `contacts`, `projects`, `tasks`, `timeslips`,
+`invoices`, `estimates`, `bills`, `credit_notes`, `expenses`, `banking` (bank
+accounts, transactions and their explanations), `categories`, `accounting` and
+`attachments`. Unset, empty or `all` loads everything; an unknown name stops the
+server rather than starting without tools you expected. It combines with
+`FREEAGENT_READ_ONLY` and `FREEAGENT_ENABLE_SENSITIVE_TOOLS`.
+
 ## Pagination
 
 List tools accept `page` and `per_page` (default 25, max 100). Responses include a `pagination` object with `page`, `per_page`, `total_count`, and — when more results exist — `next_page` and `last_page`.
