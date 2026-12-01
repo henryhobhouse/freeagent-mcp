@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
 import { resourceRefs } from "./refs.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, isoDate } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, isoDate, sortBy } from "../utils.js";
 
 // Shared by create and update: update takes every field as optional.
 const projectFields = {
@@ -31,7 +31,9 @@ export function registerProjectTools(server: McpServer, client: FreeAgentClient)
     "List projects from FreeAgent, optionally filtered by view, sort order, or contact",
     {
       view: z.enum(["active", "completed", "cancelled", "hidden"]).optional().describe("Filter projects by status view"),
-      sort: z.string().optional().describe("Sort order for results"),
+      sort: sortBy(["name", "contact_name", "contact_display_name", "created_at", "updated_at"])
+        .optional()
+        .describe('Sort order; prefix with "-" for descending, e.g. "-updated_at"'),
       contact: refs.contact.optional().describe("Filter by contact ID or URL"),
       ...paginationParams,
     },

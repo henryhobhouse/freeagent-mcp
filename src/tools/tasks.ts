@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
 import { resourceRefs } from "./refs.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, isoTimestamp } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, isoTimestamp, sortBy } from "../utils.js";
 
 export function registerTaskTools(server: McpServer, client: FreeAgentClient): void {
   const refs = resourceRefs(client);
@@ -18,7 +18,9 @@ export function registerTaskTools(server: McpServer, client: FreeAgentClient): v
           .enum(["all", "active", "completed", "hidden"])
           .optional()
           .describe("Filter tasks by view: all, active, completed, or hidden"),
-        sort: z.string().optional().describe("Sort order for tasks"),
+        sort: sortBy(["name", "project", "billing_rate", "created_at", "updated_at"], { descending: false })
+          .optional()
+          .describe("Sort order"),
         project: refs.project.optional().describe("Filter by project ID or URL"),
         updated_since: isoTimestamp
           .optional()

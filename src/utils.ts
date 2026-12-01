@@ -35,6 +35,15 @@ export function viewWithLastMonths(views: [string, ...string[]]) {
   return z.union([z.enum(views), z.string().regex(/^last_[1-9]\d*_months$/)]);
 }
 
+/**
+ * A list `sort` filter: one of `fields`, ascending, or with a leading "-" for
+ * descending where FreeAgent documents it.
+ */
+export function sortBy(fields: [string, ...string[]], { descending = true } = {}) {
+  const values = descending ? fields.flatMap((f) => [f, `-${f}`]) : fields;
+  return z.enum(values as [string, ...string[]]);
+}
+
 export const paginationParams = {
   page: z.number().int().min(1).optional().describe("Page number to fetch (default 1)"),
   per_page: z

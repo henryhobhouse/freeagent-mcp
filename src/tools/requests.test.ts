@@ -9,6 +9,7 @@ import { registerBillTools } from "./bills.js";
 import { registerEstimateTools } from "./estimates.js";
 import { registerBankingTools } from "./banking.js";
 import { registerProjectTools } from "./projects.js";
+import { registerContactTools } from "./contacts.js";
 import { registerTaskTools } from "./tasks.js";
 import { registerTimeslipTools } from "./timeslips.js";
 import { registerExplanationTools } from "./explanations.js";
@@ -499,5 +500,18 @@ describe("dates", () => {
       expect(h.accepts("freeagent_list_invoices", { updated_since: ok }), ok).toBe(true);
     }
     expect(h.accepts("freeagent_list_timeslips", { updated_since: "yesterday" })).toBe(false);
+  });
+});
+
+describe("sort orders", () => {
+  const h = toolHarness(registerInvoiceTools, registerContactTools, registerProjectTools, registerTaskTools);
+
+  it("take the documented fields, descending with a leading hyphen", () => {
+    expect(h.accepts("freeagent_list_invoices", { sort: "-updated_at" })).toBe(true);
+    expect(h.accepts("freeagent_list_invoices", { sort: "name" })).toBe(false);
+    expect(h.accepts("freeagent_list_contacts", { sort: "name" })).toBe(true);
+    expect(h.accepts("freeagent_list_projects", { sort: "-contact_display_name" })).toBe(true);
+    expect(h.accepts("freeagent_list_tasks", { sort: "billing_rate" })).toBe(true);
+    expect(h.accepts("freeagent_list_tasks", { sort: "-billing_rate" })).toBe(false);
   });
 });

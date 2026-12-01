@@ -3,7 +3,7 @@ import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
 import { lineItemSchemas } from "./line-items.js";
 import { resourceRefs } from "./refs.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, viewWithLastMonths, isoDate, isoTimestamp } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, viewWithLastMonths, isoDate, isoTimestamp, sortBy } from "../utils.js";
 
 export function registerInvoiceTools(server: McpServer, client: FreeAgentClient): void {
   const refs = resourceRefs(client);
@@ -27,7 +27,9 @@ export function registerInvoiceTools(server: McpServer, client: FreeAgentClient)
       ])
         .optional()
         .describe('Filter invoices by status view, or "last_N_months" such as "last_3_months"'),
-      sort: z.string().optional().describe("Sort order for results"),
+      sort: sortBy(["created_at", "updated_at"])
+        .optional()
+        .describe('Sort order; prefix with "-" for descending, e.g. "-updated_at"'),
       contact: refs.contact.optional().describe("Filter by contact ID or URL"),
       project: refs.project.optional().describe("Filter by project ID or URL"),
       updated_since: isoTimestamp.optional().describe("Filter invoices updated since this date (ISO 8601)"),

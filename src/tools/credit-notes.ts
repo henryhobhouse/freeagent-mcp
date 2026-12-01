@@ -3,7 +3,7 @@ import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
 import { lineItemSchemas } from "./line-items.js";
 import { resourceRefs } from "./refs.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, viewWithLastMonths, isoDate, isoTimestamp } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, viewWithLastMonths, isoDate, isoTimestamp, sortBy } from "../utils.js";
 
 export function registerCreditNoteTools(server: McpServer, client: FreeAgentClient): void {
   const refs = resourceRefs(client);
@@ -27,10 +27,9 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
       updated_since: isoTimestamp
         .optional()
         .describe("Only return credit notes updated since this ISO 8601 date"),
-      sort: z
-        .string()
+      sort: sortBy(["created_at", "updated_at"])
         .optional()
-        .describe('Sort order, e.g. "created_at" or "-updated_at"'),
+        .describe('Sort order; prefix with "-" for descending, e.g. "-updated_at"'),
       contact: refs.contact.optional().describe("Filter by contact ID or URL"),
       project: refs.project.optional().describe("Filter by project ID or URL"),
       nested_credit_note_items: z
