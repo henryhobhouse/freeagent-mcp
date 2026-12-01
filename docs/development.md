@@ -46,7 +46,7 @@ src/
     ├── invoices.ts       # 9 tools
     ├── estimates.ts      # 7 tools
     ├── bills.ts          # 5 tools
-    ├── credit-notes.ts   # 5 tools
+    ├── credit-notes.ts   # 7 tools
     ├── expenses.ts       # 5 tools
     ├── banking.ts        # 7 tools
     ├── categories.ts     # 2 tools

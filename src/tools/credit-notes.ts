@@ -160,4 +160,41 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
       }
     }
   );
+
+
+  // A credit note is created as a draft and stays one until marked as sent.
+  // FreeAgent removed mark_as_cancelled for credit notes in 2024.
+  server.tool(
+    "freeagent_mark_credit_note_as_sent",
+    "Mark a draft credit note as sent",
+    {
+      credit_note_id: safeId.describe("The ID of the credit note"),
+    },
+    async ({ credit_note_id }) => {
+      logToolCall("freeagent_mark_credit_note_as_sent", { credit_note_id });
+      try {
+        const data = await client.putJson(`/credit_notes/${credit_note_id}/transitions/mark_as_sent`, {});
+        return jsonResponse(data);
+      } catch (error) {
+        return errorResponse(error);
+      }
+    }
+  );
+
+  server.tool(
+    "freeagent_mark_credit_note_as_draft",
+    "Return a sent credit note to draft",
+    {
+      credit_note_id: safeId.describe("The ID of the credit note"),
+    },
+    async ({ credit_note_id }) => {
+      logToolCall("freeagent_mark_credit_note_as_draft", { credit_note_id });
+      try {
+        const data = await client.putJson(`/credit_notes/${credit_note_id}/transitions/mark_as_draft`, {});
+        return jsonResponse(data);
+      } catch (error) {
+        return errorResponse(error);
+      }
+    }
+  );
 }

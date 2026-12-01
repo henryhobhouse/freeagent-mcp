@@ -156,3 +156,14 @@ describe("fields FreeAgent requires", () => {
     expect(sent(h.client.postJson)).toEqual(["/credit_notes", { credit_note: { ...note, payment_terms_in_days: 0 } }]);
   });
 });
+
+describe("credit note transitions", () => {
+  it.each([
+    ["freeagent_mark_credit_note_as_sent", "mark_as_sent"],
+    ["freeagent_mark_credit_note_as_draft", "mark_as_draft"],
+  ])("%s puts to the %s transition", async (tool, transition) => {
+    const h = toolHarness(registerCreditNoteTools);
+    await h.call(tool, { credit_note_id: "42" });
+    expect(sent(h.client.putJson)).toEqual([`/credit_notes/42/transitions/${transition}`, {}]);
+  });
+});

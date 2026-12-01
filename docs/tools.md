@@ -1,6 +1,6 @@
 # Tools
 
-85 tools, one file per FreeAgent resource in `src/tools/`. Every tool name starts
+87 tools, one file per FreeAgent resource in `src/tools/`. Every tool name starts
 with `freeagent_`. The counts in the headings come from the `server.tool(` and
 `server.registerTool(` calls in each file; run `/sync-tool-count` after adding,
 removing or renaming one.
@@ -116,7 +116,7 @@ registers only the read-only tools: see [security.md](security.md#read-only-mode
 | `freeagent_update_bill` | Update a bill | `PUT /bills/:id` |
 | `freeagent_delete_bill` | Delete a bill | `DELETE /bills/:id` |
 
-## Credit Notes (5 tools)
+## Credit Notes (7 tools)
 
 | Tool | Description | API Endpoint |
 |------|-------------|-------------|
@@ -125,6 +125,8 @@ registers only the read-only tools: see [security.md](security.md#read-only-mode
 | `freeagent_create_credit_note` | Create a new credit note | `POST /credit_notes` |
 | `freeagent_update_credit_note` | Update a credit note | `PUT /credit_notes/:id` |
 | `freeagent_delete_credit_note` | Delete a credit note | `DELETE /credit_notes/:id` |
+| `freeagent_mark_credit_note_as_sent` | Mark credit note as sent | `PUT /credit_notes/:id/transitions/mark_as_sent` |
+| `freeagent_mark_credit_note_as_draft` | Mark credit note as draft | `PUT /credit_notes/:id/transitions/mark_as_draft` |
 
 ## Expenses (5 tools)
 
