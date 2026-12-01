@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
+import { billItem } from "./line-items.js";
 import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly } from "../utils.js";
 import { readAttachment, attachmentPathSchema } from "../attachment.js";
 
@@ -84,15 +85,13 @@ export function registerBillTools(server: McpServer, client: FreeAgentClient): v
   // Create bill
   server.tool(
     "freeagent_create_bill",
-    "Create a new bill in FreeAgent. bill_items should be a JSON string array of objects with category (URL), description, total_value, and sales_tax_rate.",
+    "Create a new bill in FreeAgent, with up to 40 line items",
     {
       contact: z.string().describe("Contact URL for the bill"),
       reference: z.string().describe("Bill reference"),
       dated_on: z.string().describe("Bill date (YYYY-MM-DD)"),
       due_on: z.string().describe("Bill due date (YYYY-MM-DD)"),
-      bill_items: z
-        .string()
-        .describe('JSON array of bill items, e.g. [{"category":"https://...","description":"Item","total_value":"100.00","sales_tax_rate":"20.0"}]'),
+      bill_items: z.array(billItem).min(1).max(40).describe("The bill's line items"),
       currency: z.string().optional().describe("Currency code, e.g. GBP"),
       comments: z.string().optional().describe("Comments on the bill"),
       attachment_path: attachmentPathSchema,
@@ -100,13 +99,12 @@ export function registerBillTools(server: McpServer, client: FreeAgentClient): v
     async ({ contact, reference, dated_on, due_on, bill_items, currency, comments, attachment_path }) => {
       logToolCall("freeagent_create_bill", { contact, reference, dated_on, due_on, attachment_path });
       try {
-        const parsedItems = JSON.parse(bill_items);
         const bill = definedOnly({
           contact,
           reference,
           dated_on,
           due_on,
-          bill_items: parsedItems,
+          bill_items,
           currency,
           comments,
         });

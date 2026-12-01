@@ -6,6 +6,14 @@ export const MAX_PAGE_SIZE = 100;
 export const safeId = z.string().regex(/^[a-zA-Z0-9_-]+$/, "ID must contain only alphanumeric characters, hyphens, and underscores");
 
 /**
+ * A decimal amount, as a string so it reaches FreeAgent exactly as given
+ * (e.g. "-120.00"). No thousands separators or currency symbols.
+ */
+export const decimal = z
+  .string()
+  .regex(/^-?\d+(\.\d+)?$/, 'Must be a plain decimal such as "120.00" or "-12.5"');
+
+/**
  * A list `view` filter: one of `views`, or FreeAgent's last_N_months form
  * (e.g. "last_3_months"), which no enum can spell out.
  */

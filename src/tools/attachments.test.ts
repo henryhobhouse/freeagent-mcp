@@ -121,7 +121,7 @@ describe("attachment_path on bill tools", () => {
       reference: "INV-1",
       dated_on: "2026-08-05",
       due_on: "2026-09-05",
-      bill_items: '[{"category":"https://api.freeagent.com/v2/categories/270","total_value":"10.00"}]',
+      bill_items: [{ category: "https://api.freeagent.com/v2/categories/270", total_value: "10.00" }],
       attachment_path: pdf,
     });
 

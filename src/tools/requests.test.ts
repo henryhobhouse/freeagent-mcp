@@ -167,3 +167,54 @@ describe("credit note transitions", () => {
     expect(sent(h.client.putJson)).toEqual([`/credit_notes/42/transitions/${transition}`, {}]);
   });
 });
+
+describe("line items", () => {
+  const contact = "https://api.freeagent.com/v2/contacts/1";
+  const category = "https://api.freeagent.com/v2/categories/285";
+  const h = toolHarness(registerInvoiceTools, registerCreditNoteTools, registerEstimateTools, registerBillTools);
+
+  it("are sent as arrays, not JSON strings", async () => {
+    const items = [{ item_type: "Hours", quantity: "7.5", price: "60.00", description: "Consulting" }];
+    await h.call("freeagent_create_invoice", { contact, dated_on: "2026-12-01", payment_terms_in_days: 30, invoice_items: items });
+    expect(sent(h.client.postJson)[1].invoice.invoice_items).toEqual(items);
+
+    await h.call("freeagent_create_credit_note", { contact, dated_on: "2026-12-01", payment_terms_in_days: 0, credit_note_items: items });
+    expect(sent(h.client.postJson)[1].credit_note.credit_note_items).toEqual(items);
+
+    await h.call("freeagent_create_estimate", { contact, estimate_type: "Quote", dated_on: "2026-12-01", currency: "GBP", estimate_items: items });
+    expect(sent(h.client.postJson)[1].estimate.estimate_items).toEqual(items);
+
+    const billItems = [{ category, description: "Hosting", total_value: "120.00", sales_tax_rate: "20.0" }];
+    await h.call("freeagent_create_bill", { contact, reference: "INV-9", dated_on: "2026-12-01", due_on: "2026-12-31", bill_items: billItems });
+    expect(sent(h.client.postJson)[1].bill.bill_items).toEqual(billItems);
+  });
+
+  it("reject a JSON string, as the schema says", () => {
+    const items = JSON.stringify([{ description: "Consulting", price: "60" }]);
+    expect(h.accepts("freeagent_create_invoice", { contact, dated_on: "2026-12-01", payment_terms_in_days: 30, invoice_items: items })).toBe(false);
+  });
+
+  it("take only each resource's documented item types", () => {
+    const invoice = { contact, dated_on: "2026-12-01", payment_terms_in_days: 30 };
+    const line = (item_type: string) => [{ item_type, description: "x", price: "1" }];
+    expect(h.accepts("freeagent_create_invoice", { ...invoice, invoice_items: line("Services") })).toBe(true);
+    expect(h.accepts("freeagent_create_invoice", { ...invoice, invoice_items: line("Rebilling") })).toBe(false);
+    expect(h.accepts("freeagent_create_credit_note", { ...invoice, credit_note_items: line("Stock") })).toBe(false);
+    const estimate = { contact, estimate_type: "Quote", dated_on: "2026-12-01", currency: "GBP" };
+    expect(h.accepts("freeagent_create_estimate", { ...estimate, estimate_items: line("-no unit-") })).toBe(true);
+    expect(h.accepts("freeagent_create_estimate", { ...estimate, estimate_items: line("VAT") })).toBe(false);
+  });
+
+  it("take amounts as plain decimal strings", () => {
+    const invoice = { contact, dated_on: "2026-12-01", payment_terms_in_days: 30 };
+    expect(h.accepts("freeagent_create_invoice", { ...invoice, invoice_items: [{ description: "x", price: "1,200.00" }] })).toBe(false);
+    expect(h.accepts("freeagent_create_invoice", { ...invoice, invoice_items: [{ description: "x", price: "-12.5" }] })).toBe(true);
+  });
+
+  it("need a bill item total, with or without tax", () => {
+    const bill = { contact, reference: "INV-9", dated_on: "2026-12-01", due_on: "2026-12-31" };
+    expect(h.accepts("freeagent_create_bill", { ...bill, bill_items: [{ category }] })).toBe(false);
+    expect(h.accepts("freeagent_create_bill", { ...bill, bill_items: [{ category, total_value_ex_tax: "100.00" }] })).toBe(true);
+    expect(h.accepts("freeagent_create_bill", { ...bill, bill_items: [] })).toBe(false);
+  });
+});

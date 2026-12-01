@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
+import { estimateItem } from "./line-items.js";
 import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly } from "../utils.js";
 
 export function registerEstimateTools(server: McpServer, client: FreeAgentClient): void {
@@ -70,10 +71,7 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
       currency: z.string().describe("Currency code"),
       reference: z.string().optional().describe("Estimate reference"),
       notes: z.string().optional().describe("Additional text shown on the estimate"),
-      estimate_items: z
-        .string()
-        .optional()
-        .describe("JSON array of estimate items with item_type, quantity, price, description"),
+      estimate_items: z.array(estimateItem).optional().describe("The estimate's line items"),
     },
     async ({
       contact,
@@ -93,8 +91,8 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
           currency,
           reference,
           notes,
+          estimate_items,
         });
-        if (estimate_items !== undefined) estimate.estimate_items = JSON.parse(estimate_items);
 
         const data = await client.postJson("/estimates", { estimate });
         return jsonResponse(data);

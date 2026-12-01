@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
+import { creditNoteItem } from "./line-items.js";
 import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, viewWithLastMonths } from "../utils.js";
 
 export function registerCreditNoteTools(server: McpServer, client: FreeAgentClient): void {
@@ -92,16 +93,12 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
         .string()
         .optional()
         .describe("Comments or notes for the credit note"),
-      credit_note_items: z
-        .string()
-        .optional()
-        .describe("JSON array of credit note line items, each with item_type, quantity, price, description"),
+      credit_note_items: z.array(creditNoteItem).optional().describe("The credit note's line items"),
     },
-    async ({ contact, dated_on, payment_terms_in_days, currency, comments, credit_note_items }) => {
-      logToolCall("freeagent_create_credit_note", { contact, dated_on, currency });
+    async (args) => {
+      logToolCall("freeagent_create_credit_note", { contact: args.contact, dated_on: args.dated_on, currency: args.currency });
       try {
-        const credit_note = definedOnly({ contact, dated_on, payment_terms_in_days, currency, comments });
-        if (credit_note_items !== undefined) credit_note.credit_note_items = JSON.parse(credit_note_items);
+        const credit_note = definedOnly(args);
 
         const data = await client.postJson("/credit_notes", { credit_note });
         return jsonResponse(data);

@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
+import { invoiceItem } from "./line-items.js";
 import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, viewWithLastMonths } from "../utils.js";
 
 export function registerInvoiceTools(server: McpServer, client: FreeAgentClient): void {
@@ -83,15 +84,12 @@ export function registerInvoiceTools(server: McpServer, client: FreeAgentClient)
         .describe("Online payment methods to offer on the invoice, e.g. {\"stripe\": true}"),
       comments: z.string().optional().describe("Comments to appear on the invoice"),
       ec_status: z.string().optional().describe("EC status for EU VAT"),
-      invoice_items: z.string().optional().describe("JSON string of array of invoice items. Each item has fields: item_type (Hours/Days/Weeks/Months/Years/Products/Comment/Rebilling), quantity (string), price (string), description (string)"),
+      invoice_items: z.array(invoiceItem).optional().describe("The invoice's line items"),
     },
-    async ({ invoice_items, ...rest }) => {
-      logToolCall("freeagent_create_invoice", { ...rest, invoice_items });
+    async (args) => {
+      logToolCall("freeagent_create_invoice", args);
       try {
-        const invoice = definedOnly(rest);
-        if (invoice_items) {
-          invoice.invoice_items = JSON.parse(invoice_items);
-        }
+        const invoice = definedOnly(args);
         const data = await client.postJson("/invoices", { invoice });
         return jsonResponse(data);
       } catch (error) {
