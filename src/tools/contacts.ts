@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, isoTimestamp } from "../utils.js";
 
 export function registerContactTools(server: McpServer, client: FreeAgentClient): void {
   server.tool(
@@ -26,8 +26,7 @@ export function registerContactTools(server: McpServer, client: FreeAgentClient)
         .string()
         .optional()
         .describe('Sort order, e.g. "name" or "-updated_at"'),
-      updated_since: z
-        .string()
+      updated_since: isoTimestamp
         .optional()
         .describe("Only return contacts updated since this ISO 8601 date"),
       ...paginationParams,

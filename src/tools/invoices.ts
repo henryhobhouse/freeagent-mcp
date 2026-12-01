@@ -3,7 +3,7 @@ import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
 import { lineItemSchemas } from "./line-items.js";
 import { resourceRefs } from "./refs.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, viewWithLastMonths } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, viewWithLastMonths, isoDate, isoTimestamp } from "../utils.js";
 
 export function registerInvoiceTools(server: McpServer, client: FreeAgentClient): void {
   const refs = resourceRefs(client);
@@ -30,7 +30,7 @@ export function registerInvoiceTools(server: McpServer, client: FreeAgentClient)
       sort: z.string().optional().describe("Sort order for results"),
       contact: refs.contact.optional().describe("Filter by contact ID or URL"),
       project: refs.project.optional().describe("Filter by project ID or URL"),
-      updated_since: z.string().optional().describe("Filter invoices updated since this date (ISO 8601)"),
+      updated_since: isoTimestamp.optional().describe("Filter invoices updated since this date (ISO 8601)"),
       nested_invoice_items: z.boolean().optional().describe("Whether to include nested invoice items in the response"),
       ...paginationParams,
     },
@@ -70,7 +70,7 @@ export function registerInvoiceTools(server: McpServer, client: FreeAgentClient)
     "Create a new invoice in FreeAgent",
     {
       contact: refs.contact,
-      dated_on: z.string().describe("Invoice date (YYYY-MM-DD)"),
+      dated_on: isoDate.describe("Invoice date (YYYY-MM-DD)"),
       payment_terms_in_days: z.number().describe("Payment terms in days (e.g. 30)"),
       reference: z.string().optional().describe("Invoice reference"),
       currency: z.string().optional().describe("Currency code (e.g. GBP, USD)"),
@@ -107,7 +107,7 @@ export function registerInvoiceTools(server: McpServer, client: FreeAgentClient)
     "Update an existing invoice in FreeAgent",
     {
       invoice_id: safeId.describe("The invoice ID"),
-      dated_on: z.string().optional().describe("Invoice date (YYYY-MM-DD)"),
+      dated_on: isoDate.optional().describe("Invoice date (YYYY-MM-DD)"),
       payment_terms_in_days: z.number().optional().describe("Payment terms in days"),
       reference: z.string().optional().describe("Invoice reference"),
       currency: z.string().optional().describe("Currency code"),

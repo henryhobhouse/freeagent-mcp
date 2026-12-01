@@ -13,6 +13,12 @@ export const BANK_API_VERSION = "2026-09-01";
 
 export const safeId = z.string().regex(/^[a-zA-Z0-9_-]+$/, "ID must contain only alphanumeric characters, hyphens, and underscores");
 
+/** A calendar date as FreeAgent writes it, YYYY-MM-DD; impossible dates are refused. */
+export const isoDate = z.iso.date();
+
+/** An ISO 8601 date, or date and time, e.g. 2026-12-01 or 2026-12-01T09:00:00Z. */
+export const isoTimestamp = z.union([z.iso.date(), z.iso.datetime({ offset: true, local: true })]);
+
 /**
  * A decimal amount, as a string so it reaches FreeAgent exactly as given
  * (e.g. "-120.00"). No thousands separators or currency symbols.

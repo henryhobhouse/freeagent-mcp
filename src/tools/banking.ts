@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
 import { resourceRefs } from "./refs.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, BANK_API_VERSION } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, BANK_API_VERSION, isoDate, isoTimestamp } from "../utils.js";
 
 export function registerBankingTools(server: McpServer, client: FreeAgentClient): void {
   const refs = resourceRefs(client);
@@ -154,10 +154,9 @@ export function registerBankingTools(server: McpServer, client: FreeAgentClient)
     "List bank transactions from FreeAgent for a specific bank account",
     {
       bank_account: refs.bankAccount.describe("ID or URL of the bank account to list transactions for"),
-      from_date: z.string().optional().describe("Start date for filtering (YYYY-MM-DD)"),
-      to_date: z.string().optional().describe("End date for filtering (YYYY-MM-DD)"),
-      updated_since: z
-        .string()
+      from_date: isoDate.optional().describe("Start date for filtering (YYYY-MM-DD)"),
+      to_date: isoDate.optional().describe("End date for filtering (YYYY-MM-DD)"),
+      updated_since: isoTimestamp
         .optional()
         .describe("Only return transactions updated since this ISO 8601 date"),
       view: z

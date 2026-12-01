@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
 import { resourceRefs, type ResourceRefs } from "./refs.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, BANK_API_VERSION } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, BANK_API_VERSION, isoDate, isoTimestamp } from "../utils.js";
 import { readAttachments, mb, MAX_ATTACHMENT_BYTES } from "../attachment.js";
 
 /** FreeAgent accepts at most 10 files per attachments request. */
@@ -11,7 +11,7 @@ const MAX_FILES_PER_REQUEST = 10;
 // Fields shared by create and update. Values are strings, as elsewhere in this server,
 // so decimals reach FreeAgent exactly as given.
 const explanationFields = (refs: ResourceRefs) => ({
-  dated_on: z.string().describe("Date of the explanation (YYYY-MM-DD)"),
+  dated_on: isoDate.describe("Date of the explanation (YYYY-MM-DD)"),
   gross_value: z
     .string()
     .describe("Gross amount in the bank account's currency; negative for money out, e.g. \"-120.00\""),
@@ -62,10 +62,9 @@ export function registerExplanationTools(server: McpServer, unversioned: FreeAge
     "List bank transaction explanations for a bank account. To find transactions that still need explaining, use freeagent_list_bank_transactions with view \"unexplained\".",
     {
       bank_account: refs.bankAccount,
-      from_date: z.string().optional().describe("Start date for filtering (YYYY-MM-DD)"),
-      to_date: z.string().optional().describe("End date for filtering (YYYY-MM-DD)"),
-      updated_since: z
-        .string()
+      from_date: isoDate.optional().describe("Start date for filtering (YYYY-MM-DD)"),
+      to_date: isoDate.optional().describe("End date for filtering (YYYY-MM-DD)"),
+      updated_since: isoTimestamp
         .optional()
         .describe("Only return explanations updated since this ISO 8601 date"),
       ...paginationParams,

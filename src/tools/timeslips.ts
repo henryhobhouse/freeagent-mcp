@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
 import { resourceRefs } from "./refs.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, isoDate, isoTimestamp } from "../utils.js";
 
 export function registerTimeslipTools(
   server: McpServer,
@@ -17,16 +17,13 @@ export function registerTimeslipTools(
       description:
         "List timeslips from FreeAgent. Can be filtered by date range, user, task, project, and billing status.",
       inputSchema: {
-        from_date: z
-          .string()
+        from_date: isoDate
           .optional()
           .describe("Start date filter (YYYY-MM-DD)"),
-        to_date: z
-          .string()
+        to_date: isoDate
           .optional()
           .describe("End date filter (YYYY-MM-DD)"),
-        updated_since: z
-          .string()
+        updated_since: isoTimestamp
           .optional()
           .describe("Only return timeslips updated since this timestamp"),
         view: z
@@ -83,7 +80,7 @@ export function registerTimeslipTools(
         user: refs.user,
         project: refs.project,
         task: refs.task,
-        dated_on: z.string().describe("Date for the timeslip (YYYY-MM-DD)"),
+        dated_on: isoDate.describe("Date for the timeslip (YYYY-MM-DD)"),
         hours: z.string().describe("Number of hours as a decimal string"),
         comment: z.string().optional().describe("Optional comment for the timeslip"),
       },
@@ -108,8 +105,7 @@ export function registerTimeslipTools(
       description: "Update an existing timeslip in FreeAgent.",
       inputSchema: {
         timeslip_id: safeId.describe("The timeslip ID"),
-        dated_on: z
-          .string()
+        dated_on: isoDate
           .optional()
           .describe("Date for the timeslip (YYYY-MM-DD)"),
         hours: z

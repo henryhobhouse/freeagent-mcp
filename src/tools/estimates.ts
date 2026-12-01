@@ -3,7 +3,7 @@ import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
 import { lineItemSchemas } from "./line-items.js";
 import { resourceRefs } from "./refs.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, isoDate, isoTimestamp } from "../utils.js";
 
 export function registerEstimateTools(server: McpServer, client: FreeAgentClient): void {
   const refs = resourceRefs(client);
@@ -17,10 +17,9 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
         .enum(["all", "recent", "draft", "non_draft", "sent", "approved", "rejected", "invoiced"])
         .optional()
         .describe("Filter estimates by view"),
-      from_date: z.string().optional().describe("Filter estimates from this date (YYYY-MM-DD)"),
-      to_date: z.string().optional().describe("Filter estimates to this date (YYYY-MM-DD)"),
-      updated_since: z
-        .string()
+      from_date: isoDate.optional().describe("Filter estimates from this date (YYYY-MM-DD)"),
+      to_date: isoDate.optional().describe("Filter estimates to this date (YYYY-MM-DD)"),
+      updated_since: isoTimestamp
         .optional()
         .describe("Only return estimates updated since this ISO 8601 date"),
       nested_estimate_items: z
@@ -70,7 +69,7 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
       estimate_type: z
         .enum(["Estimate", "Quote", "Proposal"])
         .describe("Type of estimate"),
-      dated_on: z.string().describe("Estimate date (YYYY-MM-DD)"),
+      dated_on: isoDate.describe("Estimate date (YYYY-MM-DD)"),
       currency: z.string().describe("Currency code"),
       reference: z.string().optional().describe("Estimate reference"),
       notes: z.string().optional().describe("Additional text shown on the estimate"),
@@ -111,7 +110,7 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
     "Update an existing estimate in FreeAgent",
     {
       estimate_id: safeId.describe("The estimate ID"),
-      dated_on: z.string().optional().describe("Estimate date (YYYY-MM-DD)"),
+      dated_on: isoDate.optional().describe("Estimate date (YYYY-MM-DD)"),
       reference: z.string().optional().describe("Estimate reference"),
       notes: z.string().optional().describe("Additional text shown on the estimate"),
     },

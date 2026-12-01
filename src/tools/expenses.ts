@@ -2,14 +2,14 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
 import { resourceRefs, type ResourceRefs } from "./refs.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, isoDate, isoTimestamp } from "../utils.js";
 import { readAttachment, attachmentPathSchema } from "../attachment.js";
 
 // Shared by create and update: update takes every field as optional.
 const expenseFields = (refs: ResourceRefs) => ({
   user: refs.user.describe("User claiming the expense: ID or URL"),
   category: refs.expenseCategory,
-  dated_on: z.string().describe("Date of the expense (YYYY-MM-DD)"),
+  dated_on: isoDate.describe("Date of the expense (YYYY-MM-DD)"),
   description: z.string().describe("Description of the expense"),
   gross_value: z
     .string()
@@ -68,16 +68,13 @@ export function registerExpenseTools(server: McpServer, client: FreeAgentClient)
         .enum(["recent", "recurring"])
         .optional()
         .describe("Filter expenses by view"),
-      from_date: z
-        .string()
+      from_date: isoDate
         .optional()
         .describe("Start date filter (YYYY-MM-DD)"),
-      to_date: z
-        .string()
+      to_date: isoDate
         .optional()
         .describe("End date filter (YYYY-MM-DD)"),
-      updated_since: z
-        .string()
+      updated_since: isoTimestamp
         .optional()
         .describe("Only return expenses updated since this ISO 8601 timestamp"),
       project: refs.project.optional().describe("Filter by project ID or URL"),

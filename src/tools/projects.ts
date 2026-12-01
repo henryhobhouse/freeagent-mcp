@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
 import { resourceRefs } from "./refs.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, isoDate } from "../utils.js";
 
 // Shared by create and update: update takes every field as optional.
 const projectFields = {
@@ -18,8 +18,8 @@ const projectFields = {
   hours_per_day: z.string().optional().describe("Hours per day"),
   billing_period: z.enum(["hour", "day"]).optional().describe("Unit for normal_billing_rate"),
   is_ir35: z.boolean().optional().describe("Whether the project is IR35"),
-  starts_on: z.string().optional().describe("Project start date (YYYY-MM-DD)"),
-  ends_on: z.string().optional().describe("Project end date (YYYY-MM-DD)"),
+  starts_on: isoDate.optional().describe("Project start date (YYYY-MM-DD)"),
+  ends_on: isoDate.optional().describe("Project end date (YYYY-MM-DD)"),
   uses_project_invoice_sequence: z.boolean().optional().describe("Whether to use project invoice sequence"),
 };
 

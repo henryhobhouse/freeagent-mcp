@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, isoDate } from "../utils.js";
 
 export function registerAccountingTools(server: McpServer, client: FreeAgentClient): void {
   server.tool(
@@ -13,12 +13,10 @@ export function registerAccountingTools(server: McpServer, client: FreeAgentClie
         .regex(/^\d{4}\/\d{2}$/, 'Use the form "2025/26"')
         .optional()
         .describe('Accounting period by its start and end years, e.g. "2025/26"; instead of from_date and to_date'),
-      from_date: z
-        .string()
+      from_date: isoDate
         .optional()
         .describe("Start date for the P&L report in YYYY-MM-DD format"),
-      to_date: z
-        .string()
+      to_date: isoDate
         .optional()
         .describe("End date for the P&L report in YYYY-MM-DD format"),
     },
@@ -38,8 +36,7 @@ export function registerAccountingTools(server: McpServer, client: FreeAgentClie
     "freeagent_get_balance_sheet",
     "Get the balance sheet from FreeAgent, optionally as at a specific date",
     {
-      as_at_date: z
-        .string()
+      as_at_date: isoDate
         .optional()
         .describe("Date to retrieve the balance sheet as at, in YYYY-MM-DD format"),
     },
@@ -74,12 +71,10 @@ export function registerAccountingTools(server: McpServer, client: FreeAgentClie
     "freeagent_get_trial_balance",
     "Get the trial balance summary from FreeAgent with optional date range filtering",
     {
-      from_date: z
-        .string()
+      from_date: isoDate
         .optional()
         .describe("Start date for the trial balance in YYYY-MM-DD format"),
-      to_date: z
-        .string()
+      to_date: isoDate
         .optional()
         .describe("End date for the trial balance in YYYY-MM-DD format"),
     },

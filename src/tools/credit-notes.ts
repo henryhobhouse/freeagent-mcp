@@ -3,7 +3,7 @@ import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
 import { lineItemSchemas } from "./line-items.js";
 import { resourceRefs } from "./refs.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, viewWithLastMonths } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, viewWithLastMonths, isoDate, isoTimestamp } from "../utils.js";
 
 export function registerCreditNoteTools(server: McpServer, client: FreeAgentClient): void {
   const refs = resourceRefs(client);
@@ -24,8 +24,7 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
       ])
         .optional()
         .describe('Filter credit notes by view, or "last_N_months" such as "last_3_months"'),
-      updated_since: z
-        .string()
+      updated_since: isoTimestamp
         .optional()
         .describe("Only return credit notes updated since this ISO 8601 date"),
       sort: z
@@ -76,7 +75,7 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
     "Create a new credit note in FreeAgent",
     {
       contact: refs.contact,
-      dated_on: z.string().describe("Credit note date in YYYY-MM-DD format"),
+      dated_on: isoDate.describe("Credit note date in YYYY-MM-DD format"),
       payment_terms_in_days: z
         .number()
         .int()
@@ -111,8 +110,7 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
     "Update an existing credit note in FreeAgent",
     {
       credit_note_id: safeId.describe("The ID of the credit note to update"),
-      dated_on: z
-        .string()
+      dated_on: isoDate
         .optional()
         .describe("Credit note date in YYYY-MM-DD format"),
       payment_terms_in_days: z

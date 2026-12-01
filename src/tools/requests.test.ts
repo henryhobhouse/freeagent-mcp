@@ -482,3 +482,22 @@ describe("references by ID or URL", () => {
     expect(h.accepts("freeagent_list_bank_transactions", { bank_account: "https://example.com/v2/bank_accounts/1" })).toBe(false);
   });
 });
+
+describe("dates", () => {
+  const h = toolHarness(registerInvoiceTools, registerTimeslipTools);
+  const invoice = { contact: "1", payment_terms_in_days: 30 };
+
+  it("must be YYYY-MM-DD and real", () => {
+    expect(h.accepts("freeagent_create_invoice", { ...invoice, dated_on: "2026-12-01" })).toBe(true);
+    for (const bad of ["01/12/2026", "2026-12-1", "2026-02-30", "1 December 2026"]) {
+      expect(h.accepts("freeagent_create_invoice", { ...invoice, dated_on: bad }), bad).toBe(false);
+    }
+  });
+
+  it("updated_since takes a date or an ISO 8601 date and time", () => {
+    for (const ok of ["2026-12-01", "2026-12-01T09:00:00Z", "2026-12-01T09:00:00.000Z", "2026-12-01T09:00:00+01:00"]) {
+      expect(h.accepts("freeagent_list_invoices", { updated_since: ok }), ok).toBe(true);
+    }
+    expect(h.accepts("freeagent_list_timeslips", { updated_since: "yesterday" })).toBe(false);
+  });
+});

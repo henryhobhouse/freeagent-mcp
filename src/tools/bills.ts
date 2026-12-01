@@ -3,7 +3,7 @@ import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
 import { lineItemSchemas, billItemsForUpdate } from "./line-items.js";
 import { resourceRefs } from "./refs.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, isoDate, isoTimestamp } from "../utils.js";
 import { readAttachment, attachmentPathSchema } from "../attachment.js";
 
 export function registerBillTools(server: McpServer, client: FreeAgentClient): void {
@@ -29,16 +29,13 @@ export function registerBillTools(server: McpServer, client: FreeAgentClient): v
         ])
         .optional()
         .describe("Filter bills by view"),
-      from_date: z
-        .string()
+      from_date: isoDate
         .optional()
         .describe("Filter bills from this date (YYYY-MM-DD)"),
-      to_date: z
-        .string()
+      to_date: isoDate
         .optional()
         .describe("Filter bills to this date (YYYY-MM-DD)"),
-      updated_since: z
-        .string()
+      updated_since: isoTimestamp
         .optional()
         .describe("Only return bills updated since this ISO 8601 date"),
       contact: refs.contact.optional().describe("Filter by contact ID or URL"),
@@ -86,8 +83,8 @@ export function registerBillTools(server: McpServer, client: FreeAgentClient): v
     {
       contact: refs.contact,
       reference: z.string().describe("Bill reference"),
-      dated_on: z.string().describe("Bill date (YYYY-MM-DD)"),
-      due_on: z.string().describe("Bill due date (YYYY-MM-DD)"),
+      dated_on: isoDate.describe("Bill date (YYYY-MM-DD)"),
+      due_on: isoDate.describe("Bill due date (YYYY-MM-DD)"),
       bill_items: z.array(items.billItem).min(1).max(40).describe("The bill's line items"),
       currency: z.string().optional().describe("Currency code, e.g. GBP"),
       comments: z.string().optional().describe("Comments on the bill"),
@@ -122,8 +119,8 @@ export function registerBillTools(server: McpServer, client: FreeAgentClient): v
     {
       bill_id: safeId.describe("The ID of the bill to update"),
       reference: z.string().optional().describe("Bill reference"),
-      dated_on: z.string().optional().describe("Bill date (YYYY-MM-DD)"),
-      due_on: z.string().optional().describe("Bill due date (YYYY-MM-DD)"),
+      dated_on: isoDate.optional().describe("Bill date (YYYY-MM-DD)"),
+      due_on: isoDate.optional().describe("Bill due date (YYYY-MM-DD)"),
       comments: z.string().optional().describe("Comments on the bill"),
       bill_items: z
         .array(items.billItemChange)
