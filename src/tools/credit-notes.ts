@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, viewWithLastMonths } from "../utils.js";
 
 export function registerCreditNoteTools(server: McpServer, client: FreeAgentClient): void {
   // List credit notes
@@ -9,10 +9,17 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
     "freeagent_list_credit_notes",
     "List credit notes from FreeAgent with optional filtering and sorting",
     {
-      view: z
-        .enum(["all", "recent_open_or_overdue", "open", "overdue", "draft", "refunded"])
+      view: viewWithLastMonths([
+        "all",
+        "recent_open_or_overdue",
+        "open",
+        "overdue",
+        "open_or_overdue",
+        "draft",
+        "refunded",
+      ])
         .optional()
-        .describe("Filter credit notes by view"),
+        .describe('Filter credit notes by view, or "last_N_months" such as "last_3_months"'),
       updated_since: z
         .string()
         .optional()

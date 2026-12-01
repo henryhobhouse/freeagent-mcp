@@ -5,6 +5,14 @@ export const MAX_PAGE_SIZE = 100;
 
 export const safeId = z.string().regex(/^[a-zA-Z0-9_-]+$/, "ID must contain only alphanumeric characters, hyphens, and underscores");
 
+/**
+ * A list `view` filter: one of `views`, or FreeAgent's last_N_months form
+ * (e.g. "last_3_months"), which no enum can spell out.
+ */
+export function viewWithLastMonths(views: [string, ...string[]]) {
+  return z.union([z.enum(views), z.string().regex(/^last_[1-9]\d*_months$/)]);
+}
+
 export const paginationParams = {
   page: z.number().int().min(1).optional().describe("Page number to fetch (default 1)"),
   per_page: z

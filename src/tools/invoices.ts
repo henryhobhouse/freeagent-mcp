@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, viewWithLastMonths } from "../utils.js";
 
 export function registerInvoiceTools(server: McpServer, client: FreeAgentClient): void {
   // List invoices
@@ -9,7 +9,20 @@ export function registerInvoiceTools(server: McpServer, client: FreeAgentClient)
     "freeagent_list_invoices",
     "List invoices from FreeAgent, optionally filtered by view, sort order, contact, project, or updated date",
     {
-      view: z.enum(["recent_open_or_overdue", "open", "overdue", "draft", "scheduled", "thank_you", "reminder", "all"]).optional().describe("Filter invoices by status view"),
+      view: viewWithLastMonths([
+        "all",
+        "recent_open_or_overdue",
+        "open",
+        "overdue",
+        "open_or_overdue",
+        "draft",
+        "paid",
+        "scheduled_to_email",
+        "thank_you_emails",
+        "reminder_emails",
+      ])
+        .optional()
+        .describe('Filter invoices by status view, or "last_N_months" such as "last_3_months"'),
       sort: z.string().optional().describe("Sort order for results"),
       contact: z.string().optional().describe("Filter by contact URL"),
       project: z.string().optional().describe("Filter by project URL"),

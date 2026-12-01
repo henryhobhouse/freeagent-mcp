@@ -9,7 +9,10 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
     "freeagent_list_estimates",
     "List estimates from FreeAgent with optional filtering",
     {
-      view: z.string().optional().describe("Filter estimates by view"),
+      view: z
+        .enum(["all", "recent", "draft", "non_draft", "sent", "approved", "rejected", "invoiced"])
+        .optional()
+        .describe("Filter estimates by view"),
       from_date: z.string().optional().describe("Filter estimates from this date (YYYY-MM-DD)"),
       to_date: z.string().optional().describe("Filter estimates to this date (YYYY-MM-DD)"),
       updated_since: z

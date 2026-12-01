@@ -11,7 +11,18 @@ export function registerBillTools(server: McpServer, client: FreeAgentClient): v
     "List bills from FreeAgent with optional filtering by view, date range, contact, or project",
     {
       view: z
-        .enum(["all", "open", "overdue", "open_or_overdue", "paid", "recurring"])
+        .enum([
+          "all",
+          "open",
+          "overdue",
+          "open_or_overdue",
+          "open_or_overdue_payments",
+          "open_or_overdue_refunds",
+          "paid",
+          "recurring",
+          "hire_purchase",
+          "cis",
+        ])
         .optional()
         .describe("Filter bills by view"),
       from_date: z
