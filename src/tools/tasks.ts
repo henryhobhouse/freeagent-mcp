@@ -82,9 +82,9 @@ export function registerTaskTools(server: McpServer, client: FreeAgentClient): v
           .optional()
           .describe("Billing rate for the task"),
         billing_period: z
-          .enum(["hour", "day", "week", "month", "year"])
+          .enum(["hour", "day"])
           .optional()
-          .describe("Billing period: hour, day, week, month, or year"),
+          .describe("Unit for billing_rate: hour or day"),
         status: z
           .enum(["Active", "Completed", "Hidden"])
           .optional()
@@ -126,9 +126,9 @@ export function registerTaskTools(server: McpServer, client: FreeAgentClient): v
           .optional()
           .describe("Billing rate for the task"),
         billing_period: z
-          .enum(["hour", "day", "week", "month", "year"])
+          .enum(["hour", "day"])
           .optional()
-          .describe("Billing period: hour, day, week, month, or year"),
+          .describe("Unit for billing_rate: hour or day"),
         status: z
           .enum(["Active", "Completed", "Hidden"])
           .optional()

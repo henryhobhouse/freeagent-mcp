@@ -7,12 +7,15 @@ import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResp
 const projectFields = {
   name: z.string().describe("Project name"),
   status: z.enum(["Active", "Completed", "Cancelled", "Hidden"]).describe("Project status"),
-  budget: z.number().describe("Project budget"),
+  budget: z
+    .number()
+    .optional()
+    .describe("Project budget in budget_units; omit or 0 for no budget"),
   budget_units: z.enum(["Hours", "Days", "Monetary"]).describe("Budget units"),
   currency: z.string().describe("Currency code"),
   normal_billing_rate: z.string().optional().describe("Normal billing rate"),
   hours_per_day: z.string().optional().describe("Hours per day"),
-  billing_period: z.enum(["hour", "day", "week", "month", "year"]).optional().describe("Billing period"),
+  billing_period: z.enum(["hour", "day"]).optional().describe("Unit for normal_billing_rate"),
   is_ir35: z.boolean().optional().describe("Whether the project is IR35"),
   starts_on: z.string().optional().describe("Project start date (YYYY-MM-DD)"),
   ends_on: z.string().optional().describe("Project end date (YYYY-MM-DD)"),

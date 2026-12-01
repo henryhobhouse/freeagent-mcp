@@ -8,6 +8,8 @@ import { registerCreditNoteTools } from "./credit-notes.js";
 import { registerBillTools } from "./bills.js";
 import { registerEstimateTools } from "./estimates.js";
 import { registerBankingTools } from "./banking.js";
+import { registerProjectTools } from "./projects.js";
+import { registerTaskTools } from "./tasks.js";
 
 silenceToolLogs();
 
@@ -85,5 +87,28 @@ describe("bank accounts", () => {
       "/bank_accounts",
       { bank_account: { type: "StandardBankAccount", name: "Current", opening_balance: "0.00" } },
     ]);
+  });
+});
+
+describe("projects and tasks", () => {
+  const h = toolHarness(registerProjectTools, registerTaskTools);
+
+  it("bill by the hour or the day only", () => {
+    for (const tool of ["freeagent_update_project", "freeagent_update_task"]) {
+      expect(h.accepts(tool, { [tool.includes("project") ? "project_id" : "task_id"]: "1", billing_period: "day" })).toBe(true);
+      expect(h.accepts(tool, { [tool.includes("project") ? "project_id" : "task_id"]: "1", billing_period: "week" })).toBe(false);
+    }
+  });
+
+  it("create a project without a budget", () => {
+    expect(
+      h.accepts("freeagent_create_project", {
+        contact: "https://api.freeagent.com/v2/contacts/1",
+        name: "Website",
+        status: "Active",
+        budget_units: "Hours",
+        currency: "GBP",
+      })
+    ).toBe(true);
   });
 });
