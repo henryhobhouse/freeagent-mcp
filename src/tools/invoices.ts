@@ -3,7 +3,7 @@ import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
 import { lineItemSchemas } from "./line-items.js";
 import { resourceRefs } from "./refs.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, viewWithLastMonths, isoDate, isoTimestamp, sortBy } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, viewWithLastMonths, isoDate, isoTimestamp, sortBy, decimal } from "../utils.js";
 
 export function registerInvoiceTools(server: McpServer, client: FreeAgentClient): void {
   const refs = resourceRefs(client);
@@ -73,10 +73,10 @@ export function registerInvoiceTools(server: McpServer, client: FreeAgentClient)
     {
       contact: refs.contact,
       dated_on: isoDate.describe("Invoice date (YYYY-MM-DD)"),
-      payment_terms_in_days: z.number().describe("Payment terms in days (e.g. 30)"),
+      payment_terms_in_days: z.number().int().min(0).describe("Payment terms in days (e.g. 30)"),
       reference: z.string().optional().describe("Invoice reference"),
       currency: z.string().optional().describe("Currency code (e.g. GBP, USD)"),
-      exchange_rate: z.string().optional().describe("Exchange rate"),
+      exchange_rate: decimal.optional().describe("Exchange rate"),
       payment_methods: z
         .strictObject({
           paypal: z.boolean().optional(),
@@ -88,7 +88,10 @@ export function registerInvoiceTools(server: McpServer, client: FreeAgentClient)
         .optional()
         .describe("Online payment methods to offer on the invoice, e.g. {\"stripe\": true}"),
       comments: z.string().optional().describe("Comments to appear on the invoice"),
-      ec_status: z.string().optional().describe("EC status for EU VAT"),
+      ec_status: z
+        .enum(["UK/Non-EC", "EC Goods", "EC Services", "Reverse Charge", "EC VAT MOSS"])
+        .optional()
+        .describe("VAT status for reporting; EC Goods and EC Services no longer apply to GB companies from 2021"),
       invoice_items: z.array(items.invoiceItem).optional().describe("The invoice's line items"),
     },
     async (args) => {
@@ -110,7 +113,7 @@ export function registerInvoiceTools(server: McpServer, client: FreeAgentClient)
     {
       invoice_id: safeId.describe("The invoice ID"),
       dated_on: isoDate.optional().describe("Invoice date (YYYY-MM-DD)"),
-      payment_terms_in_days: z.number().optional().describe("Payment terms in days"),
+      payment_terms_in_days: z.number().int().min(0).optional().describe("Payment terms in days"),
       reference: z.string().optional().describe("Invoice reference"),
       currency: z.string().optional().describe("Currency code"),
       comments: z.string().optional().describe("Comments to appear on the invoice"),

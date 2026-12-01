@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
 import { resourceRefs } from "./refs.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, isoTimestamp, sortBy } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, isoTimestamp, sortBy, decimal } from "../utils.js";
 
 export function registerTaskTools(server: McpServer, client: FreeAgentClient): void {
   const refs = resourceRefs(client);
@@ -75,8 +75,7 @@ export function registerTaskTools(server: McpServer, client: FreeAgentClient): v
           .boolean()
           .optional()
           .describe("Whether the task is billable"),
-        billing_rate: z
-          .string()
+        billing_rate: decimal
           .optional()
           .describe("Billing rate for the task"),
         billing_period: z
@@ -119,8 +118,7 @@ export function registerTaskTools(server: McpServer, client: FreeAgentClient): v
           .boolean()
           .optional()
           .describe("Whether the task is billable"),
-        billing_rate: z
-          .string()
+        billing_rate: decimal
           .optional()
           .describe("Billing rate for the task"),
         billing_period: z

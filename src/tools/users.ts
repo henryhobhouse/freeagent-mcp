@@ -78,6 +78,7 @@ export function registerUserTools(server: McpServer, client: FreeAgentClient): v
         .describe("Role of the user in the company"),
       permission_level: z
         .number()
+        .int()
         .min(0)
         .max(8)
         .optional()
@@ -116,6 +117,7 @@ export function registerUserTools(server: McpServer, client: FreeAgentClient): v
         .describe("Updated role of the user"),
       permission_level: z
         .number()
+        .int()
         .min(0)
         .max(8)
         .optional()

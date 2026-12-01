@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
 import { resourceRefs } from "./refs.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, BANK_API_VERSION, isoDate, isoTimestamp } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, BANK_API_VERSION, isoDate, isoTimestamp, decimal } from "../utils.js";
 
 export function registerBankingTools(server: McpServer, client: FreeAgentClient): void {
   const refs = resourceRefs(client);
@@ -55,8 +55,7 @@ export function registerBankingTools(server: McpServer, client: FreeAgentClient)
         .enum(["StandardBankAccount", "CreditCardAccount", "EcommerceAccount"])
         .describe("The type of bank account"),
       name: z.string().describe("Name for the bank account"),
-      opening_balance: z
-        .string()
+      opening_balance: decimal
         .describe('Balance at the company\'s FreeAgent start date, e.g. "0.00"'),
       bank_name: z.string().optional().describe("Name of the bank"),
       currency: z.string().optional().describe("Currency code (e.g. GBP, USD)"),

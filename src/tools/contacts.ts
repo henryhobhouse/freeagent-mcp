@@ -76,6 +76,8 @@ export function registerContactTools(server: McpServer, client: FreeAgentClient)
       country: z.string().optional().describe("Country"),
       default_payment_terms_in_days: z
         .number()
+        .int()
+        .min(0)
         .optional()
         .describe("Default payment terms in days"),
     },
@@ -141,6 +143,8 @@ export function registerContactTools(server: McpServer, client: FreeAgentClient)
       country: z.string().optional().describe("Country"),
       default_payment_terms_in_days: z
         .number()
+        .int()
+        .min(0)
         .optional()
         .describe("Default payment terms in days"),
     },

@@ -114,6 +114,8 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
         .describe("Credit note date in YYYY-MM-DD format"),
       payment_terms_in_days: z
         .number()
+        .int()
+        .min(0)
         .optional()
         .describe("Payment terms in days"),
       comments: z

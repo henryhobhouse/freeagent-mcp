@@ -10,6 +10,7 @@ import { registerEstimateTools } from "./estimates.js";
 import { registerBankingTools } from "./banking.js";
 import { registerProjectTools } from "./projects.js";
 import { registerContactTools } from "./contacts.js";
+import { registerUserTools } from "./users.js";
 import { registerTaskTools } from "./tasks.js";
 import { registerTimeslipTools } from "./timeslips.js";
 import { registerExplanationTools } from "./explanations.js";
@@ -513,5 +514,30 @@ describe("sort orders", () => {
     expect(h.accepts("freeagent_list_projects", { sort: "-contact_display_name" })).toBe(true);
     expect(h.accepts("freeagent_list_tasks", { sort: "billing_rate" })).toBe(true);
     expect(h.accepts("freeagent_list_tasks", { sort: "-billing_rate" })).toBe(false);
+  });
+});
+
+describe("amounts and other constrained fields", () => {
+  const h = toolHarness(registerExplanationTools, registerTimeslipTools, registerInvoiceTools, registerUserTools);
+
+  it("take amounts as plain decimals", () => {
+    const explanation = { bank_transaction: "1", dated_on: "2026-12-01" };
+    expect(h.accepts("freeagent_create_bank_transaction_explanation", { ...explanation, gross_value: "-1200.50" })).toBe(true);
+    for (const bad of ["£12.00", "1,200.50", "12.00 GBP", "twelve"]) {
+      expect(h.accepts("freeagent_create_bank_transaction_explanation", { ...explanation, gross_value: bad }), bad).toBe(false);
+    }
+    expect(h.accepts("freeagent_update_timeslip", { timeslip_id: "1", hours: "1:30" })).toBe(false);
+  });
+
+  it("take an invoice's VAT status from the documented list", () => {
+    const invoice = { contact: "1", dated_on: "2026-12-01", payment_terms_in_days: 30 };
+    expect(h.accepts("freeagent_create_invoice", { ...invoice, ec_status: "Reverse Charge" })).toBe(true);
+    expect(h.accepts("freeagent_create_invoice", { ...invoice, ec_status: "EU" })).toBe(false);
+  });
+
+  it("take whole numbers for payment terms and permission levels", () => {
+    const invoice = { contact: "1", dated_on: "2026-12-01" };
+    expect(h.accepts("freeagent_create_invoice", { ...invoice, payment_terms_in_days: 14.5 })).toBe(false);
+    expect(h.accepts("freeagent_create_invoice", { ...invoice, payment_terms_in_days: -1 })).toBe(false);
   });
 });

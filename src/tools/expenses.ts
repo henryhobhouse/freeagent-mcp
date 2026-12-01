@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
 import { resourceRefs, type ResourceRefs } from "./refs.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, isoDate, isoTimestamp } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, isoDate, isoTimestamp, decimal } from "../utils.js";
 import { readAttachment, attachmentPathSchema } from "../attachment.js";
 
 // Shared by create and update: update takes every field as optional.
@@ -11,23 +11,21 @@ const expenseFields = (refs: ResourceRefs) => ({
   category: refs.expenseCategory,
   dated_on: isoDate.describe("Date of the expense (YYYY-MM-DD)"),
   description: z.string().describe("Description of the expense"),
-  gross_value: z
-    .string()
+  gross_value: decimal
     .optional()
     .describe(
       'Gross value as a decimal string; negative for a cost the claimant paid, e.g. "-12.50". Required unless category is "Mileage"'
     ),
   currency: z.string().optional().describe("Currency code (e.g. GBP, USD)"),
-  sales_tax_rate: z.string().optional().describe("Sales tax rate as a decimal string"),
+  sales_tax_rate: decimal.optional().describe("Sales tax rate as a decimal string"),
   project: refs.project.optional().describe("Project ID or URL, to rebill the expense to a project"),
   rebill_type: z.enum(["cost", "markup", "price"]).optional().describe("How to rebill to the project"),
-  rebill_factor: z
-    .string()
+  rebill_factor: decimal
     .optional()
     .describe("Markup or price factor; required when rebill_type is markup or price"),
   receipt_reference: z.string().optional().describe("Receipt reference for the expense"),
   // Mileage claims (category "Mileage"): FreeAgent works out the value from these.
-  mileage: z.string().optional().describe('Miles travelled, for a mileage claim, e.g. "42"'),
+  mileage: decimal.optional().describe('Miles travelled, for a mileage claim, e.g. "42"'),
   vehicle_type: z.enum(["Car", "Motorcycle", "Bicycle"]).optional().describe("Vehicle, for a mileage claim"),
   engine_type: z
     .string()

@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
 import { resourceRefs } from "./refs.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, isoDate, isoTimestamp } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, isoDate, isoTimestamp, decimal } from "../utils.js";
 
 export function registerTimeslipTools(
   server: McpServer,
@@ -81,7 +81,7 @@ export function registerTimeslipTools(
         project: refs.project,
         task: refs.task,
         dated_on: isoDate.describe("Date for the timeslip (YYYY-MM-DD)"),
-        hours: z.string().describe("Number of hours as a decimal string"),
+        hours: decimal.describe("Number of hours as a decimal string"),
         comment: z.string().optional().describe("Optional comment for the timeslip"),
       },
     },
@@ -108,8 +108,7 @@ export function registerTimeslipTools(
         dated_on: isoDate
           .optional()
           .describe("Date for the timeslip (YYYY-MM-DD)"),
-        hours: z
-          .string()
+        hours: decimal
           .optional()
           .describe("Number of hours as a decimal string"),
         comment: z.string().optional().describe("Comment for the timeslip"),

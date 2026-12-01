@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
 import { resourceRefs, type ResourceRefs } from "./refs.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, BANK_API_VERSION, isoDate, isoTimestamp } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, BANK_API_VERSION, isoDate, isoTimestamp, decimal } from "../utils.js";
 import { readAttachments, mb, MAX_ATTACHMENT_BYTES } from "../attachment.js";
 
 /** FreeAgent accepts at most 10 files per attachments request. */
@@ -12,8 +12,7 @@ const MAX_FILES_PER_REQUEST = 10;
 // so decimals reach FreeAgent exactly as given.
 const explanationFields = (refs: ResourceRefs) => ({
   dated_on: isoDate.describe("Date of the explanation (YYYY-MM-DD)"),
-  gross_value: z
-    .string()
+  gross_value: decimal
     .describe("Gross amount in the bank account's currency; negative for money out, e.g. \"-120.00\""),
   description: z.string().optional().describe("Description (not needed for transfers or invoice receipts)"),
   category: refs.category
@@ -23,8 +22,8 @@ const explanationFields = (refs: ResourceRefs) => ({
     .enum(["TAXABLE", "EXEMPT", "OUT_OF_SCOPE"])
     .optional()
     .describe("Whether the item is taxable, exempt or out of scope for VAT"),
-  sales_tax_rate: z.string().optional().describe("VAT rate, e.g. \"20.0\""),
-  sales_tax_value: z.string().optional().describe("VAT amount, if not derived from the rate"),
+  sales_tax_rate: decimal.optional().describe("VAT rate, e.g. \"20.0\""),
+  sales_tax_value: decimal.optional().describe("VAT amount, if not derived from the rate"),
   ec_status: z
     .enum(["UK/Non-EC", "EC Goods", "EC Services", "Reverse Charge", "EC VAT MOSS"])
     .optional()
@@ -37,13 +36,12 @@ const explanationFields = (refs: ResourceRefs) => ({
   transfer_bank_account: refs.bankAccount
     .optional()
     .describe("Bank account ID or URL, to explain the transaction as a transfer to or from that account"),
-  foreign_currency_value: z
-    .string()
+  foreign_currency_value: decimal
     .optional()
     .describe("Equivalent of gross_value in the bill's or invoice's currency, when it is foreign"),
   project: refs.project.optional().describe("Project ID or URL, to rebill the cost to a project"),
   rebill_type: z.enum(["cost", "markup", "price"]).optional().describe("How to rebill to the project"),
-  rebill_factor: z.string().optional().describe("Markup or price factor; required for markup and price"),
+  rebill_factor: decimal.optional().describe("Markup or price factor; required for markup and price"),
   receipt_reference: z.string().optional(),
   cheque_number: z.string().optional(),
   marked_for_review: z

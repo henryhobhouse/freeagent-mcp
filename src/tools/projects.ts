@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
 import { resourceRefs } from "./refs.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, isoDate, sortBy } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, isoDate, sortBy, decimal } from "../utils.js";
 
 // Shared by create and update: update takes every field as optional.
 const projectFields = {
@@ -14,8 +14,8 @@ const projectFields = {
     .describe("Project budget in budget_units; omit or 0 for no budget"),
   budget_units: z.enum(["Hours", "Days", "Monetary"]).describe("Budget units"),
   currency: z.string().describe("Currency code"),
-  normal_billing_rate: z.string().optional().describe("Normal billing rate"),
-  hours_per_day: z.string().optional().describe("Hours per day"),
+  normal_billing_rate: decimal.optional().describe("Normal billing rate"),
+  hours_per_day: decimal.optional().describe("Hours per day"),
   billing_period: z.enum(["hour", "day"]).optional().describe("Unit for normal_billing_rate"),
   is_ir35: z.boolean().optional().describe("Whether the project is IR35"),
   starts_on: isoDate.optional().describe("Project start date (YYYY-MM-DD)"),
