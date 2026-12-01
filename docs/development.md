@@ -20,11 +20,11 @@ server, the MCP SDK and zod into one file with esbuild, plus
 exactly the code that was tested. The SDK and zod are therefore devDependencies;
 an update to either reaches users in the next release, which `/release` cuts for
 a bundled version change even when the commit is `chore(deps)`. `npm run smoke`
-starts the bundled server over MCP and checks what clients see; CI runs it after
-every build.
+starts the bundled server over MCP and checks what clients see; run it after
+`npm run build`.
 
-CI runs lint, type-check, tests and build on Node 24 for every pull request
-(`test (24)`, required on `main`).
+There is no CI, so run lint, type-check, tests, build and smoke yourself before
+committing.
 
 ## What's where
 

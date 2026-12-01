@@ -104,15 +104,15 @@ server session at 250MB in total, so an injected loop can't fill your disk.
 
 The npm package has no dependencies: the server, the MCP SDK and zod are bundled
 into one file at build time. Installing it with `npx` downloads only that file,
-so the versions you run are the ones fixed at release time and tested in CI,
+so the versions you run are the ones fixed and tested at release time,
 not whatever an upstream package published that morning. A malicious upstream
 release would only reach you if it were bundled into a later release here.
 
 That moves the trust to the build: dependency updates arrive as reviewable
-pull requests, releases are built with install scripts disabled and published
-with npm provenance, and publishing needs a maintainer's approval in GitHub. The
-build itself runs dev tools (esbuild, vitest), so they're part of what has to be
-trusted.
+pull requests, and the build runs dev tools (esbuild, vitest), so they're part of
+what has to be trusted. This fork has no publish workflow; the original
+repository builds releases with install scripts disabled and publishes them with
+npm provenance after a maintainer's approval.
 
 ## Tokens
 

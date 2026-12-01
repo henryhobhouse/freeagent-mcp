@@ -4,6 +4,14 @@ Releases are driven by [Conventional Commits](https://www.conventionalcommits.or
 You open the release PR with the `/release` command; publishing is automated. You
 never run `npm publish` or create tags by hand.
 
+> **This fork has no GitHub Actions.** `publish.yml` was removed, so merging a
+> release PR bumps the version and changelog but publishes nothing to npm and
+> creates no tag or GitHub Release. The npm package `freeagent-mcp-server` is
+> published from the original repository
+> ([samaxbytez/freeagent-mcp](https://github.com/samaxbytez/freeagent-mcp));
+> publishing from here would need a package name of your own and a new
+> workflow. The rest of this file describes the original process.
+
 ## How it works
 
 ```

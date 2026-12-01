@@ -82,10 +82,12 @@ and test following this pattern.
 - **Commits & PR titles**: Conventional Commits (`feat:`, `fix:`, `chore:`,
   `docs:`, `refactor:`, `test:`, `ci:`, `perf:`). `main` uses **squash merges**,
   so the **PR title becomes the commit** the release tooling reads — keep it valid.
-- **Never push to `main`** — it's protected (PR required, CI must pass,
+- **Never push to `main`** — it's protected (PR required,
   conversation resolution, no force-push/delete, enforced for admins). Branch and
   open a PR for everything, including config.
 - **Tests must pass**: `npm test`, plus `npm run lint` and `npm run type-check`.
+  There is no CI, so run them, and `npm run build && npm run smoke`, before
+  committing.
 - **Docs**: the README is a front page and the detail lives in `docs/` (map:
   [docs/README.md](docs/README.md)). Tool counts and tables are kept in sync by
   hand: run `/sync-tool-count` after adding, removing or renaming a tool.
@@ -93,8 +95,8 @@ and test following this pattern.
 ## Releasing (never publish or tag by hand)
 
 Conventional commits drive it. Run `/release` to open the release PR (version
-bump + changelog); merging that PR triggers `publish.yml`, which publishes to npm
-via OIDC and creates the tag + GitHub Release. Full detail in
+bump + changelog). This fork has no publish workflow, so merging it publishes
+nothing and creates no tag or GitHub Release. Full detail in
 [RELEASING.md](RELEASING.md).
 
 ## Don'ts

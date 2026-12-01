@@ -1,6 +1,5 @@
 # freeagent-mcp-server
 
-[![CI](https://github.com/samaxbytez/freeagent-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/samaxbytez/freeagent-mcp/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/freeagent-mcp-server.svg)](https://www.npmjs.com/package/freeagent-mcp-server)
 ![Node.js 24+](https://img.shields.io/badge/Node.js-24%2B-5FA04E?logo=nodedotjs&logoColor=white)
 ![MCP SDK 1.32](https://img.shields.io/badge/MCP_SDK-1.32-555555)
@@ -132,11 +131,11 @@ npm install
 npm run lint && npm run type-check && npm test && npm run build
 ```
 
-CI runs the same on Node 24 for every pull request (`test (24)`, required on
-`main`). Commits and PR titles are conventional (`feat:`, `fix:`, `docs:` and so
-on); `main` squash-merges, so the PR title is the commit. Releases are opened by
-hand with `/release`, and merging the release PR publishes to npm
-([RELEASING.md](RELEASING.md)). [AGENTS.md](AGENTS.md) has the rules that don't
+There is no CI, so run these (and `npm run smoke` after the build) before every
+commit. Commits and PR titles are conventional (`feat:`, `fix:`, `docs:` and so
+on); `main` squash-merges, so the PR title is the commit. `/release` opens a
+release PR that bumps the version and changelog; nothing publishes it to npm
+automatically ([RELEASING.md](RELEASING.md)). [AGENTS.md](AGENTS.md) has the rules that don't
 bend; what's where and adding a tool: [docs/development.md](docs/development.md).
 
 ## Documentation

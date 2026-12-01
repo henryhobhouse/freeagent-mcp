@@ -1,6 +1,6 @@
-# Weekly update PRs for npm dependencies and for the pinned GitHub Actions
-# SHAs. Security fixes arrive as soon as an advisory is published once
-# Dependabot security updates are switched on in the repo settings.
+# Weekly update PRs for npm dependencies. Security fixes arrive as soon as an
+# advisory is published once Dependabot security updates are switched on in the
+# repo settings.
 #
 # cooldown: a routine version update is only proposed once the release is a
 # week old. Malicious or broken releases are usually caught and pulled within
@@ -41,11 +41,3 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: weekly
-    cooldown:
-      default-days: 7
-    commit-message:
-      prefix: "ci"
