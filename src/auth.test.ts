@@ -214,6 +214,33 @@ describe("refreshAccessToken", () => {
     expect(err.message).toBe("Token refresh failed (400): invalid_grant: Expired");
   });
 
+  it("keeps the old refresh token if FreeAgent sends none back", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ access_token: "new-access-token", expires_in: 3600 }),
+    } as Response);
+
+    const result = await refreshAccessToken(testConfig, "old-refresh-token");
+    expect(result.refresh_token).toBe("old-refresh-token");
+  });
+
+  it("assumes FreeAgent's one-hour lifetime when expires_in is missing", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ access_token: "new-access-token", refresh_token: "r" }),
+    } as Response);
+
+    const before = Date.now();
+    const result = await refreshAccessToken(testConfig, "old");
+    expect(result.expires_at).toBeGreaterThanOrEqual(before + 3_600_000);
+    expect(result.expires_at).toBeLessThanOrEqual(Date.now() + 3_600_000);
+  });
+
+  it("refuses a response with no access token", async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ refresh_token: "r" }) } as Response);
+    await expect(refreshAccessToken(testConfig, "old")).rejects.toThrow("returned no access token");
+  });
+
   it("uses production URL when sandbox is false", async () => {
     const prodConfig = { ...testConfig, sandbox: false };
     const newTokenData = {
@@ -300,6 +327,14 @@ describe("getValidAccessToken", () => {
     const token = await getValidAccessToken(testConfig);
     expect(token).toBe("refreshed-token");
     expect(mockWriteFileSync).toHaveBeenCalled();
+  });
+
+  it("asks for a new sign-in, rather than sending 'undefined', when the stored refresh token is missing", async () => {
+    // JSON.stringify drops the undefined key, as an earlier faulty save would have.
+    mockReadFileSync.mockReturnValueOnce(JSON.stringify({ ...expiredTokens, refresh_token: undefined }));
+
+    await expect(getValidAccessToken(testConfig)).rejects.toThrow("no refresh token");
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 
   it("throws when no stored tokens exist", async () => {

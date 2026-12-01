@@ -28,6 +28,8 @@ export function tokenFile(sandbox: boolean): string {
 }
 const CALLBACK_PORT = 3456;
 const AUTH_TIMEOUT_MS = 120_000;
+// FreeAgent documents an access token as valid for one hour.
+const DEFAULT_TOKEN_LIFETIME_S = 3600;
 
 export function getApiBase(sandbox: boolean): string {
   return sandbox
@@ -74,7 +76,7 @@ async function requestTokens(
   config: OAuthConfig,
   grant: Record<string, string>,
   failure: string
-): Promise<StoredTokens> {
+): Promise<Omit<StoredTokens, "refresh_token"> & { refresh_token?: string }> {
   const credentials = Buffer.from(
     `${config.clientId}:${config.clientSecret}`
   ).toString("base64");
@@ -102,27 +104,38 @@ async function requestTokens(
   }
 
   const data = (await response.json()) as {
-    access_token: string;
-    refresh_token: string;
-    expires_in: number;
+    access_token?: unknown;
+    refresh_token?: unknown;
+    expires_in?: unknown;
   };
+  if (typeof data.access_token !== "string" || !data.access_token) {
+    throw new Error(`${failure}: FreeAgent returned no access token`);
+  }
+  // A missing expires_in would make expires_at NaN, which never counts as
+  // expired, so the token would never be refreshed.
+  const expiresIn = Number(data.expires_in);
+  const lifetime = Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : DEFAULT_TOKEN_LIFETIME_S;
 
   return {
     access_token: data.access_token,
-    refresh_token: data.refresh_token,
-    expires_at: Date.now() + data.expires_in * 1000,
+    refresh_token:
+      typeof data.refresh_token === "string" && data.refresh_token ? data.refresh_token : undefined,
+    expires_at: Date.now() + lifetime * 1000,
   };
 }
 
-export function refreshAccessToken(
+export async function refreshAccessToken(
   config: OAuthConfig,
   refreshToken: string
 ): Promise<StoredTokens> {
-  return requestTokens(
+  const tokens = await requestTokens(
     config,
     { grant_type: "refresh_token", refresh_token: refreshToken },
     "Token refresh failed"
   );
+  // FreeAgent sends a new refresh token with every refresh. Should one ever come
+  // back without it, keep the old one: saving none would force a new sign-in.
+  return { ...tokens, refresh_token: tokens.refresh_token ?? refreshToken };
 }
 
 let refreshPromise: Promise<StoredTokens> | null = null;
@@ -140,6 +153,9 @@ export async function getValidAccessToken(
 
   if (!isTokenExpired(tokens)) {
     return tokens.access_token;
+  }
+  if (typeof tokens.refresh_token !== "string" || !tokens.refresh_token) {
+    throw new Error("The stored FreeAgent tokens have no refresh token. Run `npx freeagent-mcp-server auth` again.");
   }
 
   // Mutex: if a refresh is already in flight, wait for it
@@ -181,11 +197,11 @@ export function openBrowser(url: string): void {
   }
 }
 
-function exchangeCodeForTokens(
+async function exchangeCodeForTokens(
   config: OAuthConfig,
   code: string
 ): Promise<StoredTokens> {
-  return requestTokens(
+  const tokens = await requestTokens(
     config,
     {
       grant_type: "authorization_code",
@@ -194,6 +210,8 @@ function exchangeCodeForTokens(
     },
     "Token exchange failed"
   );
+  if (!tokens.refresh_token) throw new Error("Token exchange failed: FreeAgent returned no refresh token");
+  return { ...tokens, refresh_token: tokens.refresh_token };
 }
 
 export function parseCallbackUrl(
