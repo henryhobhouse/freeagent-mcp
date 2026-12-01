@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, BANK_API_VERSION } from "../utils.js";
 
 export function registerBankingTools(server: McpServer, client: FreeAgentClient): void {
   // ── Bank Accounts ──────────────────────────────────────────────────
@@ -143,6 +143,10 @@ export function registerBankingTools(server: McpServer, client: FreeAgentClient)
 
   // ── Bank Transactions ──────────────────────────────────────────────
 
+  // Same version as the explanation tools, so a transaction's explanations and
+  // their attachments come back in the shape those tools expect.
+  const transactions = client.withApiVersion(BANK_API_VERSION);
+
   server.tool(
     "freeagent_list_bank_transactions",
     "List bank transactions from FreeAgent for a specific bank account",
@@ -166,7 +170,7 @@ export function registerBankingTools(server: McpServer, client: FreeAgentClient)
       logToolCall("freeagent_list_bank_transactions", args);
       try {
         const params = buildParams(args);
-        const data = await client.getList("/bank_transactions", params);
+        const data = await transactions.getList("/bank_transactions", params);
         return listResponse(data);
       } catch (error) {
         return errorResponse(error);
@@ -183,7 +187,7 @@ export function registerBankingTools(server: McpServer, client: FreeAgentClient)
     async ({ bank_transaction_id }) => {
       logToolCall("freeagent_get_bank_transaction", { bank_transaction_id });
       try {
-        const data = await client.get(`/bank_transactions/${bank_transaction_id}`);
+        const data = await transactions.get(`/bank_transactions/${bank_transaction_id}`);
         return jsonResponse(data);
       } catch (error) {
         return errorResponse(error);

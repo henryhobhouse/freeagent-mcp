@@ -2,7 +2,7 @@
 // (https://dev.freeagent.com/docs). Tools are called through their input schema,
 // as the MCP SDK calls them, so a field the schema rejects or renames shows up here.
 import { describe, it, expect, vi } from "vitest";
-import { toolHarness, sent, silenceToolLogs } from "./test-helpers.js";
+import { toolHarness, sent, silenceToolLogs, createMockClient } from "./test-helpers.js";
 import { registerInvoiceTools } from "./invoices.js";
 import { registerCreditNoteTools } from "./credit-notes.js";
 import { registerBillTools } from "./bills.js";
@@ -389,5 +389,24 @@ describe("profit and loss", () => {
     await h.call("freeagent_get_profit_and_loss", { accounting_period: "2025/26" });
     expect(sent(h.client.get)).toEqual(["/accounting/profit_and_loss/summary", { accounting_period: "2025/26" }]);
     expect(h.accepts("freeagent_get_profit_and_loss", { accounting_period: "2025-26" })).toBe(false);
+  });
+});
+
+describe("bank transactions", () => {
+  it("use the pinned bank API version; bank accounts don't need one", async () => {
+    const client = createMockClient();
+    const versioned = createMockClient();
+    vi.mocked(client.withApiVersion).mockReturnValue(versioned);
+    const tools = new Map<string, (args: any) => Promise<unknown>>();
+    registerBankingTools({ tool: (...a: any[]) => tools.set(a[0], a[a.length - 1]) } as any, client);
+
+    expect(client.withApiVersion).toHaveBeenCalledWith("2026-09-01");
+    await tools.get("freeagent_list_bank_transactions")!({ bank_account: "https://api.freeagent.com/v2/bank_accounts/1" });
+    await tools.get("freeagent_get_bank_transaction")!({ bank_transaction_id: "5" });
+    expect(versioned.getList).toHaveBeenCalledWith("/bank_transactions", expect.anything());
+    expect(versioned.get).toHaveBeenCalledWith("/bank_transactions/5");
+
+    await tools.get("freeagent_list_bank_accounts")!({});
+    expect(client.getList).toHaveBeenCalledWith("/bank_accounts", {});
   });
 });

@@ -154,6 +154,9 @@ registers only the read-only tools: see [security.md](security.md#read-only-mode
 | `freeagent_list_bank_transactions` | List transactions for a bank account | `GET /bank_transactions` |
 | `freeagent_get_bank_transaction` | Get a specific bank transaction | `GET /bank_transactions/:id` |
 
+The two bank transaction tools send `X-Api-Version: 2026-09-01`, as the explanation
+tools below do, so a transaction's explanations come back in the same shape.
+
 ## Bank Transaction Explanations (8 tools)
 
 All of these send `X-Api-Version: 2026-09-01`, so explanations carry an `attachments`

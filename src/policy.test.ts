@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { FreeAgentClient } from "./client.js";
+import { createMockClient } from "./tools/test-helpers.js";
 import { withToolPolicy, annotationsFor, SENSITIVE_TOOLS } from "./policy.js";
 import { registerUserTools } from "./tools/users.js";
 import { registerInvoiceTools } from "./tools/invoices.js";
@@ -15,7 +15,7 @@ function registeredTools(server: McpServer): Record<string, { annotations?: unkn
 
 function setup(allowSensitive: boolean, readOnly = false) {
   const server = new McpServer({ name: "test", version: "0.0.0" });
-  const client = {} as FreeAgentClient;
+  const client = createMockClient();
   const tools = withToolPolicy(server, { allowSensitive, readOnly });
   registerUserTools(tools, client);
   registerInvoiceTools(tools, client);

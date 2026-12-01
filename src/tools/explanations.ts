@@ -1,15 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
-import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly } from "../utils.js";
+import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, BANK_API_VERSION } from "../utils.js";
 import { readAttachments, mb, MAX_ATTACHMENT_BYTES } from "../attachment.js";
-
-/**
- * From 1 December 2026 FreeAgent drops the inline `attachment` on explanations in
- * favour of an `attachments` array managed through its own endpoint. Opting in now
- * means every explanation call sees the same shape before and after that date.
- */
-const API_VERSION = "2026-09-01";
 
 /** FreeAgent accepts at most 10 files per attachments request. */
 const MAX_FILES_PER_REQUEST = 10;
@@ -62,7 +55,7 @@ const explanationFields = {
 };
 
 export function registerExplanationTools(server: McpServer, unversioned: FreeAgentClient): void {
-  const client = unversioned.withApiVersion(API_VERSION);
+  const client = unversioned.withApiVersion(BANK_API_VERSION);
 
   server.tool(
     "freeagent_list_bank_transaction_explanations",

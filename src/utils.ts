@@ -3,6 +3,14 @@ import { z } from "zod";
 export const TOKEN_BUFFER_MS = 60_000;
 export const MAX_PAGE_SIZE = 100;
 
+/**
+ * The FreeAgent API version for bank transactions and their explanations. It returns
+ * an `attachments` array, managed through its own endpoint, instead of one inline
+ * `attachment`; FreeAgent made that the default on 1 December 2026. Pinning it keeps
+ * the shape fixed whatever the default does next.
+ */
+export const BANK_API_VERSION = "2026-09-01";
+
 export const safeId = z.string().regex(/^[a-zA-Z0-9_-]+$/, "ID must contain only alphanumeric characters, hyphens, and underscores");
 
 /**
