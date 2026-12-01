@@ -1,6 +1,7 @@
 # Development
 
-Node.js 24 or later. [AGENTS.md](../AGENTS.md) has the conventions and the
+Node.js 24 or later to run; develop on the Node 26 LTS that `.nvmrc` names
+(`nvm use`). [AGENTS.md](../AGENTS.md) has the conventions and the
 security rules that don't bend: read it before changing anything.
 
 ```bash
