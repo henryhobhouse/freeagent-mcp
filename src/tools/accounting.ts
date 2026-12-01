@@ -6,8 +6,13 @@ import { jsonResponse, errorResponse, logToolCall, buildParams } from "../utils.
 export function registerAccountingTools(server: McpServer, client: FreeAgentClient): void {
   server.tool(
     "freeagent_get_profit_and_loss",
-    "Get the profit and loss summary from FreeAgent with optional date range filtering",
+    "Get the profit and loss summary from FreeAgent for an accounting period or a date range (default: the current accounting period)",
     {
+      accounting_period: z
+        .string()
+        .regex(/^\d{4}\/\d{2}$/, 'Use the form "2025/26"')
+        .optional()
+        .describe('Accounting period by its start and end years, e.g. "2025/26"; instead of from_date and to_date'),
       from_date: z
         .string()
         .optional()

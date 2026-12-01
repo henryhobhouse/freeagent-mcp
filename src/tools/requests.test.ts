@@ -12,6 +12,7 @@ import { registerProjectTools } from "./projects.js";
 import { registerTaskTools } from "./tasks.js";
 import { registerExplanationTools } from "./explanations.js";
 import { registerExpenseTools } from "./expenses.js";
+import { registerAccountingTools } from "./accounting.js";
 
 silenceToolLogs();
 
@@ -379,5 +380,14 @@ describe("mileage claims", () => {
   it("settings come from /expenses/mileage_settings", async () => {
     await h.call("freeagent_get_mileage_settings", {});
     expect(sent(h.client.get)).toEqual(["/expenses/mileage_settings"]);
+  });
+});
+
+describe("profit and loss", () => {
+  it("takes an accounting period such as 2025/26", async () => {
+    const h = toolHarness(registerAccountingTools);
+    await h.call("freeagent_get_profit_and_loss", { accounting_period: "2025/26" });
+    expect(sent(h.client.get)).toEqual(["/accounting/profit_and_loss/summary", { accounting_period: "2025/26" }]);
+    expect(h.accepts("freeagent_get_profit_and_loss", { accounting_period: "2025-26" })).toBe(false);
   });
 });
