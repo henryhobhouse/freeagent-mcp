@@ -80,11 +80,13 @@ and test following this pattern.
 ## Conventions
 
 - **Commits & PR titles**: Conventional Commits (`feat:`, `fix:`, `chore:`,
-  `docs:`, `refactor:`, `test:`, `ci:`, `perf:`). `main` uses **squash merges**,
-  so the **PR title becomes the commit** the release tooling reads — keep it valid.
-- **Never push to `main`** — it's protected (PR required,
-  conversation resolution, no force-push/delete, enforced for admins). Branch and
-  open a PR for everything, including config.
+  `docs:`, `refactor:`, `test:`, `ci:`, `perf:`). `/release` reads the commits on
+  `main`, so every commit there must be valid; a squash-merged PR's title becomes
+  its commit, so keep that valid too.
+- **Committing to `main` is fine.** This fork has no branch protection and no CI:
+  commit and push straight to `main`. A branch and PR is optional, for a change
+  worth reviewing first. Run the checks below before every push, and never
+  force-push `main`.
 - **Tests must pass**: `npm test`, plus `npm run lint` and `npm run type-check`.
   There is no CI, so run them, and `npm run build && npm run smoke`, before
   committing.

@@ -132,8 +132,9 @@ npm run lint && npm run type-check && npm test && npm run build
 ```
 
 There is no CI, so run these (and `npm run smoke` after the build) before every
-commit. Commits and PR titles are conventional (`feat:`, `fix:`, `docs:` and so
-on); `main` squash-merges, so the PR title is the commit. `/release` opens a
+commit. Changes go straight to `main` (or through a squash-merged PR, whose title
+becomes the commit), and commit messages are conventional (`feat:`, `fix:`,
+`docs:` and so on). `/release` opens a
 release PR that bumps the version and changelog; nothing publishes it to npm
 automatically ([RELEASING.md](RELEASING.md)). [AGENTS.md](AGENTS.md) has the rules that don't
 bend; what's where and adding a tool: [docs/development.md](docs/development.md).
