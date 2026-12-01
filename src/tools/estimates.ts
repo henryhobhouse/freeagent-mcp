@@ -1,10 +1,13 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
-import { estimateItem } from "./line-items.js";
+import { lineItemSchemas } from "./line-items.js";
+import { resourceRefs } from "./refs.js";
 import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly } from "../utils.js";
 
 export function registerEstimateTools(server: McpServer, client: FreeAgentClient): void {
+  const refs = resourceRefs(client);
+  const items = lineItemSchemas(refs);
   // List estimates
   server.tool(
     "freeagent_list_estimates",
@@ -24,8 +27,8 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
         .boolean()
         .optional()
         .describe("Include nested estimate items in the response"),
-      contact: z.string().optional().describe("Filter by contact URL"),
-      project: z.string().optional().describe("Filter by project URL"),
+      contact: refs.contact.optional().describe("Filter by contact ID or URL"),
+      project: refs.project.optional().describe("Filter by project ID or URL"),
       ...paginationParams,
     },
     async (args) => {
@@ -63,7 +66,7 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
     "freeagent_create_estimate",
     "Create a new estimate in FreeAgent",
     {
-      contact: z.string().describe("Contact URL"),
+      contact: refs.contact,
       estimate_type: z
         .enum(["Estimate", "Quote", "Proposal"])
         .describe("Type of estimate"),
@@ -71,7 +74,7 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
       currency: z.string().describe("Currency code"),
       reference: z.string().optional().describe("Estimate reference"),
       notes: z.string().optional().describe("Additional text shown on the estimate"),
-      estimate_items: z.array(estimateItem).optional().describe("The estimate's line items"),
+      estimate_items: z.array(items.estimateItem).optional().describe("The estimate's line items"),
     },
     async ({
       contact,
@@ -191,7 +194,7 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
     "Add a line item to an existing estimate",
     {
       estimate_id: safeId.describe("The ID of the estimate to add the item to"),
-      ...estimateItem.shape,
+      ...items.estimateItem.shape,
     },
     async ({ estimate_id, ...item }) => {
       logToolCall("freeagent_create_estimate_item", { estimate_id, ...item });
@@ -212,7 +215,7 @@ export function registerEstimateTools(server: McpServer, client: FreeAgentClient
     "Change a line item on an estimate. Takes the item ID from its URL, e.g. https://api.freeagent.com/v2/estimate_items/123.",
     {
       estimate_item_id: safeId.describe("The ID of the estimate item"),
-      ...estimateItem.partial().shape,
+      ...items.estimateItem.partial().shape,
     },
     async ({ estimate_item_id, ...item }) => {
       logToolCall("freeagent_update_estimate_item", { estimate_item_id, ...item });

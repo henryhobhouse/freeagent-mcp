@@ -49,6 +49,10 @@ and test following this pattern.
 - **IDs** → always `safeId` (blocks path traversal via ID fields). The
   "path parameters across all tools" test in `tools.test.ts` enforces this for
   every argument interpolated into a request path.
+- **References to other records** (`contact`, `project`, `category`, …) → use the
+  schemas from `resourceRefs(client)` in `src/tools/refs.ts`, not `z.string()`. They
+  take an ID or URL, send FreeAgent the URL, and refuse a URL on another host or for
+  another kind of record.
 - **List tools** → spread `paginationParams` into the schema and return
   `listResponse(await client.getList(...))` so results carry `pagination`.
 - **Sensitive tools** (can grant account access, send data out, or redirect money

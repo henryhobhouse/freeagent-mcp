@@ -9,6 +9,13 @@ removing or renaming one.
 
 List tools accept `page` and `per_page` (default 25, max 100). Responses include a `pagination` object with `page`, `per_page`, `total_count`, and — when more results exist — `next_page` and `last_page`.
 
+## References
+
+Fields that refer to another FreeAgent record (`contact`, `project`, `category`,
+`user`, `bank_account`, `paid_bill` and so on, including inside line items) take
+either its ID (a category's nominal code) or its full API URL, and the tool sends
+FreeAgent the URL. A URL on another host, or for a different kind of record, is refused.
+
 ## Annotations
 
 Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`,

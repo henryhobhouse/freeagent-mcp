@@ -1,9 +1,11 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
+import { resourceRefs } from "./refs.js";
 import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly } from "../utils.js";
 
 export function registerTaskTools(server: McpServer, client: FreeAgentClient): void {
+  const refs = resourceRefs(client);
   // List tasks
   server.registerTool(
     "freeagent_list_tasks",
@@ -17,10 +19,7 @@ export function registerTaskTools(server: McpServer, client: FreeAgentClient): v
           .optional()
           .describe("Filter tasks by view: all, active, completed, or hidden"),
         sort: z.string().optional().describe("Sort order for tasks"),
-        project: z
-          .string()
-          .optional()
-          .describe("Project URL to filter tasks by"),
+        project: refs.project.optional().describe("Filter by project ID or URL"),
         updated_since: z
           .string()
           .optional()
@@ -69,9 +68,7 @@ export function registerTaskTools(server: McpServer, client: FreeAgentClient): v
       description:
         "Create a new task in FreeAgent. The project URL is required and passed as a query parameter.",
       inputSchema: {
-        project: z
-          .string()
-          .describe("Project URL to create the task under (passed as query parameter)"),
+        project: refs.project.describe("ID or URL of the project to create the task under"),
         name: z.string().describe("Name of the task"),
         is_billable: z
           .boolean()

@@ -1,10 +1,13 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
-import { creditNoteItem, creditNoteItemChange } from "./line-items.js";
+import { lineItemSchemas } from "./line-items.js";
+import { resourceRefs } from "./refs.js";
 import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, viewWithLastMonths } from "../utils.js";
 
 export function registerCreditNoteTools(server: McpServer, client: FreeAgentClient): void {
+  const refs = resourceRefs(client);
+  const items = lineItemSchemas(refs);
   // List credit notes
   server.tool(
     "freeagent_list_credit_notes",
@@ -29,14 +32,8 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
         .string()
         .optional()
         .describe('Sort order, e.g. "created_at" or "-updated_at"'),
-      contact: z
-        .string()
-        .optional()
-        .describe("Filter by contact URL"),
-      project: z
-        .string()
-        .optional()
-        .describe("Filter by project URL"),
+      contact: refs.contact.optional().describe("Filter by contact ID or URL"),
+      project: refs.project.optional().describe("Filter by project ID or URL"),
       nested_credit_note_items: z
         .boolean()
         .optional()
@@ -78,7 +75,7 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
     "freeagent_create_credit_note",
     "Create a new credit note in FreeAgent",
     {
-      contact: z.string().describe("Contact URL for the credit note"),
+      contact: refs.contact,
       dated_on: z.string().describe("Credit note date in YYYY-MM-DD format"),
       payment_terms_in_days: z
         .number()
@@ -93,7 +90,7 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
         .string()
         .optional()
         .describe("Comments or notes for the credit note"),
-      credit_note_items: z.array(creditNoteItem).optional().describe("The credit note's line items"),
+      credit_note_items: z.array(items.creditNoteItem).optional().describe("The credit note's line items"),
     },
     async (args) => {
       logToolCall("freeagent_create_credit_note", { contact: args.contact, dated_on: args.dated_on, currency: args.currency });
@@ -127,7 +124,7 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
         .optional()
         .describe("Comments or notes for the credit note"),
       credit_note_items: z
-        .array(creditNoteItemChange)
+        .array(items.creditNoteItemChange)
         .optional()
         .describe("Items to add (no id), change (id and the fields to change) or delete (id and _destroy: 1)"),
     },

@@ -1,12 +1,14 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
+import { resourceRefs } from "./refs.js";
 import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly } from "../utils.js";
 
 export function registerTimeslipTools(
   server: McpServer,
   client: FreeAgentClient
 ): void {
+  const refs = resourceRefs(client);
   // List timeslips
   server.registerTool(
     "freeagent_list_timeslips",
@@ -31,18 +33,9 @@ export function registerTimeslipTools(
           .enum(["all", "unbilled", "running"])
           .optional()
           .describe("Filter by billing/running status"),
-        user: z
-          .string()
-          .optional()
-          .describe("Filter by user URL"),
-        task: z
-          .string()
-          .optional()
-          .describe("Filter by task URL"),
-        project: z
-          .string()
-          .optional()
-          .describe("Filter by project URL"),
+        user: refs.user.optional().describe("Filter by user ID or URL"),
+        task: refs.task.optional().describe("Filter by task ID or URL"),
+        project: refs.project.optional().describe("Filter by project ID or URL"),
         ...paginationParams,
       },
     },
@@ -87,9 +80,9 @@ export function registerTimeslipTools(
       description:
         "Create a new timeslip in FreeAgent for tracking time against a project task.",
       inputSchema: {
-        user: z.string().describe("User URL"),
-        project: z.string().describe("Project URL"),
-        task: z.string().describe("Task URL"),
+        user: refs.user,
+        project: refs.project,
+        task: refs.task,
         dated_on: z.string().describe("Date for the timeslip (YYYY-MM-DD)"),
         hours: z.string().describe("Number of hours as a decimal string"),
         comment: z.string().optional().describe("Optional comment for the timeslip"),
@@ -124,7 +117,7 @@ export function registerTimeslipTools(
           .optional()
           .describe("Number of hours as a decimal string"),
         comment: z.string().optional().describe("Comment for the timeslip"),
-        task: z.string().optional().describe("Task URL"),
+        task: refs.task.optional(),
       },
     },
     async (args) => {

@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
+import { resourceRefs } from "./refs.js";
 import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly } from "../utils.js";
 
 // Shared by create and update: update takes every field as optional.
@@ -23,6 +24,7 @@ const projectFields = {
 };
 
 export function registerProjectTools(server: McpServer, client: FreeAgentClient): void {
+  const refs = resourceRefs(client);
   // List projects
   server.tool(
     "freeagent_list_projects",
@@ -30,7 +32,7 @@ export function registerProjectTools(server: McpServer, client: FreeAgentClient)
     {
       view: z.enum(["active", "completed", "cancelled", "hidden"]).optional().describe("Filter projects by status view"),
       sort: z.string().optional().describe("Sort order for results"),
-      contact: z.string().optional().describe("Filter by contact URL"),
+      contact: refs.contact.optional().describe("Filter by contact ID or URL"),
       ...paginationParams,
     },
     async (args) => {
@@ -68,7 +70,7 @@ export function registerProjectTools(server: McpServer, client: FreeAgentClient)
     "freeagent_create_project",
     "Create a new project in FreeAgent",
     {
-      contact: z.string().describe("Contact URL"),
+      contact: refs.contact,
       ...projectFields,
     },
     async (params) => {

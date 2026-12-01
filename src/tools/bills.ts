@@ -1,11 +1,14 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
-import { billItem, billItemChange, billItemsForUpdate } from "./line-items.js";
+import { lineItemSchemas, billItemsForUpdate } from "./line-items.js";
+import { resourceRefs } from "./refs.js";
 import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly } from "../utils.js";
 import { readAttachment, attachmentPathSchema } from "../attachment.js";
 
 export function registerBillTools(server: McpServer, client: FreeAgentClient): void {
+  const refs = resourceRefs(client);
+  const items = lineItemSchemas(refs);
   // List bills
   server.tool(
     "freeagent_list_bills",
@@ -38,14 +41,8 @@ export function registerBillTools(server: McpServer, client: FreeAgentClient): v
         .string()
         .optional()
         .describe("Only return bills updated since this ISO 8601 date"),
-      contact: z
-        .string()
-        .optional()
-        .describe("Filter by contact URL"),
-      project: z
-        .string()
-        .optional()
-        .describe("Filter by project URL"),
+      contact: refs.contact.optional().describe("Filter by contact ID or URL"),
+      project: refs.project.optional().describe("Filter by project ID or URL"),
       nested_bill_items: z
         .boolean()
         .optional()
@@ -87,11 +84,11 @@ export function registerBillTools(server: McpServer, client: FreeAgentClient): v
     "freeagent_create_bill",
     "Create a new bill in FreeAgent, with up to 40 line items",
     {
-      contact: z.string().describe("Contact URL for the bill"),
+      contact: refs.contact,
       reference: z.string().describe("Bill reference"),
       dated_on: z.string().describe("Bill date (YYYY-MM-DD)"),
       due_on: z.string().describe("Bill due date (YYYY-MM-DD)"),
-      bill_items: z.array(billItem).min(1).max(40).describe("The bill's line items"),
+      bill_items: z.array(items.billItem).min(1).max(40).describe("The bill's line items"),
       currency: z.string().optional().describe("Currency code, e.g. GBP"),
       comments: z.string().optional().describe("Comments on the bill"),
       attachment_path: attachmentPathSchema,
@@ -129,7 +126,7 @@ export function registerBillTools(server: McpServer, client: FreeAgentClient): v
       due_on: z.string().optional().describe("Bill due date (YYYY-MM-DD)"),
       comments: z.string().optional().describe("Comments on the bill"),
       bill_items: z
-        .array(billItemChange)
+        .array(items.billItemChange)
         .max(40)
         .optional()
         .describe("Items to add (no url), change (url and the fields to change) or delete (url and _destroy: 1)"),

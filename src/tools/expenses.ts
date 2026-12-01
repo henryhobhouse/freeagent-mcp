@@ -1,13 +1,14 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
+import { resourceRefs, type ResourceRefs } from "./refs.js";
 import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly } from "../utils.js";
 import { readAttachment, attachmentPathSchema } from "../attachment.js";
 
 // Shared by create and update: update takes every field as optional.
-const expenseFields = {
-  user: z.string().describe("URL of the user claiming the expense"),
-  category: z.string().describe('Category URL for the expense, or "Mileage" for a mileage claim'),
+const expenseFields = (refs: ResourceRefs) => ({
+  user: refs.user.describe("User claiming the expense: ID or URL"),
+  category: refs.expenseCategory,
   dated_on: z.string().describe("Date of the expense (YYYY-MM-DD)"),
   description: z.string().describe("Description of the expense"),
   gross_value: z
@@ -18,7 +19,7 @@ const expenseFields = {
     ),
   currency: z.string().optional().describe("Currency code (e.g. GBP, USD)"),
   sales_tax_rate: z.string().optional().describe("Sales tax rate as a decimal string"),
-  project: z.string().optional().describe("Project URL, to rebill the expense to a project"),
+  project: refs.project.optional().describe("Project ID or URL, to rebill the expense to a project"),
   rebill_type: z.enum(["cost", "markup", "price"]).optional().describe("How to rebill to the project"),
   rebill_factor: z
     .string()
@@ -43,7 +44,7 @@ const expenseFields = {
     .optional()
     .describe("1 to reclaim at HMRC's approved mileage (AMAP) rate; 0 (default) to only rebill"),
   have_vat_receipt: z.boolean().optional().describe("Whether there is a VAT receipt for fuel, when reclaiming"),
-};
+});
 
 /** What FreeAgent requires of a new expense beyond the schema's own required fields. */
 function checkNewExpense(fields: { category: string; gross_value?: string; mileage?: string; vehicle_type?: string }) {
@@ -57,6 +58,8 @@ function checkNewExpense(fields: { category: string; gross_value?: string; milea
 }
 
 export function registerExpenseTools(server: McpServer, client: FreeAgentClient): void {
+  const refs = resourceRefs(client);
+  const expenseShape = expenseFields(refs);
   server.tool(
     "freeagent_list_expenses",
     "List expenses from FreeAgent with optional filtering by view, date range, and project",
@@ -77,10 +80,7 @@ export function registerExpenseTools(server: McpServer, client: FreeAgentClient)
         .string()
         .optional()
         .describe("Only return expenses updated since this ISO 8601 timestamp"),
-      project: z
-        .string()
-        .optional()
-        .describe("Filter by project URL"),
+      project: refs.project.optional().describe("Filter by project ID or URL"),
       ...paginationParams,
     },
     async (args) => {
@@ -116,7 +116,7 @@ export function registerExpenseTools(server: McpServer, client: FreeAgentClient)
     "freeagent_create_expense",
     "Create a new expense in FreeAgent",
     {
-      ...expenseFields,
+      ...expenseShape,
       attachment_path: attachmentPathSchema,
     },
     async ({ attachment_path, ...fields }) => {
@@ -145,7 +145,7 @@ export function registerExpenseTools(server: McpServer, client: FreeAgentClient)
     "Update an existing expense in FreeAgent",
     {
       expense_id: safeId.describe("The ID of the expense to update"),
-      ...z.object(expenseFields).partial().shape,
+      ...z.object(expenseShape).partial().shape,
       attachment_path: attachmentPathSchema,
     },
     async ({ expense_id, attachment_path, ...fields }) => {

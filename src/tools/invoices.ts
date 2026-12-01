@@ -1,10 +1,13 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
-import { invoiceItem, invoiceItemChange } from "./line-items.js";
+import { lineItemSchemas } from "./line-items.js";
+import { resourceRefs } from "./refs.js";
 import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, viewWithLastMonths } from "../utils.js";
 
 export function registerInvoiceTools(server: McpServer, client: FreeAgentClient): void {
+  const refs = resourceRefs(client);
+  const items = lineItemSchemas(refs);
   // List invoices
   server.tool(
     "freeagent_list_invoices",
@@ -25,8 +28,8 @@ export function registerInvoiceTools(server: McpServer, client: FreeAgentClient)
         .optional()
         .describe('Filter invoices by status view, or "last_N_months" such as "last_3_months"'),
       sort: z.string().optional().describe("Sort order for results"),
-      contact: z.string().optional().describe("Filter by contact URL"),
-      project: z.string().optional().describe("Filter by project URL"),
+      contact: refs.contact.optional().describe("Filter by contact ID or URL"),
+      project: refs.project.optional().describe("Filter by project ID or URL"),
       updated_since: z.string().optional().describe("Filter invoices updated since this date (ISO 8601)"),
       nested_invoice_items: z.boolean().optional().describe("Whether to include nested invoice items in the response"),
       ...paginationParams,
@@ -66,7 +69,7 @@ export function registerInvoiceTools(server: McpServer, client: FreeAgentClient)
     "freeagent_create_invoice",
     "Create a new invoice in FreeAgent",
     {
-      contact: z.string().describe("Contact URL (e.g. https://api.freeagent.com/v2/contacts/123)"),
+      contact: refs.contact,
       dated_on: z.string().describe("Invoice date (YYYY-MM-DD)"),
       payment_terms_in_days: z.number().describe("Payment terms in days (e.g. 30)"),
       reference: z.string().optional().describe("Invoice reference"),
@@ -84,7 +87,7 @@ export function registerInvoiceTools(server: McpServer, client: FreeAgentClient)
         .describe("Online payment methods to offer on the invoice, e.g. {\"stripe\": true}"),
       comments: z.string().optional().describe("Comments to appear on the invoice"),
       ec_status: z.string().optional().describe("EC status for EU VAT"),
-      invoice_items: z.array(invoiceItem).optional().describe("The invoice's line items"),
+      invoice_items: z.array(items.invoiceItem).optional().describe("The invoice's line items"),
     },
     async (args) => {
       logToolCall("freeagent_create_invoice", args);
@@ -110,7 +113,7 @@ export function registerInvoiceTools(server: McpServer, client: FreeAgentClient)
       currency: z.string().optional().describe("Currency code"),
       comments: z.string().optional().describe("Comments to appear on the invoice"),
       invoice_items: z
-        .array(invoiceItemChange)
+        .array(items.invoiceItemChange)
         .optional()
         .describe("Items to add (no id), change (id and the fields to change) or delete (id and _destroy: 1)"),
     },

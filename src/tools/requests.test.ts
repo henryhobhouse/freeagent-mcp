@@ -10,6 +10,7 @@ import { registerEstimateTools } from "./estimates.js";
 import { registerBankingTools } from "./banking.js";
 import { registerProjectTools } from "./projects.js";
 import { registerTaskTools } from "./tasks.js";
+import { registerTimeslipTools } from "./timeslips.js";
 import { registerExplanationTools } from "./explanations.js";
 import { registerExpenseTools } from "./expenses.js";
 import { registerAccountingTools } from "./accounting.js";
@@ -408,5 +409,76 @@ describe("bank transactions", () => {
 
     await tools.get("freeagent_list_bank_accounts")!({});
     expect(client.getList).toHaveBeenCalledWith("/bank_accounts", {});
+  });
+});
+
+describe("references by ID or URL", () => {
+  const api = "https://api.freeagent.com/v2";
+  const h = toolHarness(
+    registerInvoiceTools,
+    registerBillTools,
+    registerBankingTools,
+    registerExplanationTools,
+    registerExpenseTools,
+    registerTaskTools,
+    registerTimeslipTools
+  );
+
+  it("turn IDs into URLs in request bodies, including inside line items", async () => {
+    await h.call("freeagent_create_invoice", {
+      contact: "12",
+      dated_on: "2026-12-01",
+      payment_terms_in_days: 30,
+      invoice_items: [{ description: "Work", price: "1.00", category: "001", project: `${api}/projects/4` }],
+    });
+    const invoice = sent(h.client.postJson)[1].invoice;
+    expect(invoice.contact).toBe(`${api}/contacts/12`);
+    expect(invoice.invoice_items[0]).toMatchObject({ category: `${api}/categories/001`, project: `${api}/projects/4` });
+
+    await h.call("freeagent_update_bill", { bill_id: "1", bill_items: [{ url: "100001", total_value: "1.00" }] });
+    expect(sent(h.client.putJson)[1].bill.bill_items[0].url).toBe(`${api}/bill_items/100001`);
+
+    await h.call("freeagent_create_bank_transaction_explanation", {
+      bank_transaction: "77",
+      dated_on: "2026-12-01",
+      gross_value: "-10.00",
+      paid_bill: "9",
+    });
+    expect(sent(h.client.postJson)[1].bank_transaction_explanation).toMatchObject({
+      bank_transaction: `${api}/bank_transactions/77`,
+      paid_bill: `${api}/bills/9`,
+    });
+
+    await h.call("freeagent_create_timeslip", { user: "1", project: "2", task: "3", dated_on: "2026-12-01", hours: "1.5" });
+    expect(sent(h.client.postJson)[1].timeslip).toMatchObject({
+      user: `${api}/users/1`,
+      project: `${api}/projects/2`,
+      task: `${api}/tasks/3`,
+    });
+  });
+
+  it("turn IDs into URLs in list filters and query strings", async () => {
+    await h.call("freeagent_list_bank_transactions", { bank_account: "3", view: "unexplained" });
+    expect(sent(h.client.getList)).toEqual(["/bank_transactions", { bank_account: `${api}/bank_accounts/3`, view: "unexplained" }]);
+
+    await h.call("freeagent_create_task", { project: "4", name: "Design" });
+    expect(sent(h.client.postJson)[0]).toBe(`/tasks?project=${encodeURIComponent(`${api}/projects/4`)}`);
+  });
+
+  it("keep Mileage as an expense category", async () => {
+    await h.call("freeagent_create_expense", {
+      user: "1",
+      category: "Mileage",
+      dated_on: "2026-12-01",
+      description: "Trip",
+      mileage: "10",
+      vehicle_type: "Car",
+    });
+    expect(sent(h.client.postJson)[1].expense).toMatchObject({ user: `${api}/users/1`, category: "Mileage" });
+  });
+
+  it("refuse a URL for the wrong kind of resource", () => {
+    expect(h.accepts("freeagent_create_invoice", { contact: `${api}/projects/1`, dated_on: "2026-12-01", payment_terms_in_days: 30 })).toBe(false);
+    expect(h.accepts("freeagent_list_bank_transactions", { bank_account: "https://example.com/v2/bank_accounts/1" })).toBe(false);
   });
 });

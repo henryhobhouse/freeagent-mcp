@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { FreeAgentClient } from "../client.js";
+import { resourceRefs, type ResourceRefs } from "./refs.js";
 import { jsonResponse, errorResponse, logToolCall, buildParams, safeId, listResponse, paginationParams, definedOnly, BANK_API_VERSION } from "../utils.js";
 import { readAttachments, mb, MAX_ATTACHMENT_BYTES } from "../attachment.js";
 
@@ -9,16 +10,15 @@ const MAX_FILES_PER_REQUEST = 10;
 
 // Fields shared by create and update. Values are strings, as elsewhere in this server,
 // so decimals reach FreeAgent exactly as given.
-const explanationFields = {
+const explanationFields = (refs: ResourceRefs) => ({
   dated_on: z.string().describe("Date of the explanation (YYYY-MM-DD)"),
   gross_value: z
     .string()
     .describe("Gross amount in the bank account's currency; negative for money out, e.g. \"-120.00\""),
   description: z.string().optional().describe("Description (not needed for transfers or invoice receipts)"),
-  category: z
-    .string()
+  category: refs.category
     .optional()
-    .describe("Category URL. Not needed when paying a bill or invoice, or for a transfer"),
+    .describe("Category ID (nominal code) or URL. Not needed when paying a bill or invoice, or for a transfer"),
   sales_tax_status: z
     .enum(["TAXABLE", "EXEMPT", "OUT_OF_SCOPE"])
     .optional()
@@ -29,21 +29,19 @@ const explanationFields = {
     .enum(["UK/Non-EC", "EC Goods", "EC Services", "Reverse Charge", "EC VAT MOSS"])
     .optional()
     .describe("EC VAT status"),
-  paid_bill: z.string().optional().describe("Bill URL, to explain the transaction as a bill payment or refund"),
-  paid_invoice: z
-    .string()
+  paid_bill: refs.bill.optional().describe("Bill ID or URL, to explain the transaction as a bill payment or refund"),
+  paid_invoice: refs.invoice
     .optional()
-    .describe("Invoice URL, to explain the transaction as an invoice receipt or credit note refund"),
-  paid_user: z.string().optional().describe("User URL, for money paid to or received from a user"),
-  transfer_bank_account: z
-    .string()
+    .describe("Invoice ID or URL, to explain the transaction as an invoice receipt or credit note refund"),
+  paid_user: refs.user.optional().describe("User ID or URL, for money paid to or received from a user"),
+  transfer_bank_account: refs.bankAccount
     .optional()
-    .describe("Bank account URL, to explain the transaction as a transfer to or from that account"),
+    .describe("Bank account ID or URL, to explain the transaction as a transfer to or from that account"),
   foreign_currency_value: z
     .string()
     .optional()
     .describe("Equivalent of gross_value in the bill's or invoice's currency, when it is foreign"),
-  project: z.string().optional().describe("Project URL, to rebill the cost to a project"),
+  project: refs.project.optional().describe("Project ID or URL, to rebill the cost to a project"),
   rebill_type: z.enum(["cost", "markup", "price"]).optional().describe("How to rebill to the project"),
   rebill_factor: z.string().optional().describe("Markup or price factor; required for markup and price"),
   receipt_reference: z.string().optional(),
@@ -52,16 +50,18 @@ const explanationFields = {
     .boolean()
     .optional()
     .describe("True while the explanation awaits approval; set false to approve a guessed one"),
-};
+});
 
 export function registerExplanationTools(server: McpServer, unversioned: FreeAgentClient): void {
   const client = unversioned.withApiVersion(BANK_API_VERSION);
+  const refs = resourceRefs(client);
+  const fields = explanationFields(refs);
 
   server.tool(
     "freeagent_list_bank_transaction_explanations",
     "List bank transaction explanations for a bank account. To find transactions that still need explaining, use freeagent_list_bank_transactions with view \"unexplained\".",
     {
-      bank_account: z.string().describe("The full URL of the bank account"),
+      bank_account: refs.bankAccount,
       from_date: z.string().optional().describe("Start date for filtering (YYYY-MM-DD)"),
       to_date: z.string().optional().describe("End date for filtering (YYYY-MM-DD)"),
       updated_since: z
@@ -104,17 +104,13 @@ export function registerExplanationTools(server: McpServer, unversioned: FreeAge
       "Set bank_transaction to explain an existing transaction, or bank_account to create the transaction along with its explanation. " +
       "Attach receipts afterwards with freeagent_add_bank_transaction_explanation_attachments.",
     {
-      bank_transaction: z
-        .string()
-        .min(1)
+      bank_transaction: refs.bankTransaction
         .optional()
-        .describe("URL of the bank transaction to explain. Give this or bank_account"),
-      bank_account: z
-        .string()
-        .min(1)
+        .describe("ID or URL of the bank transaction to explain. Give this or bank_account"),
+      bank_account: refs.bankAccount
         .optional()
-        .describe("URL of a bank account, to create a new transaction with this explanation. Give this or bank_transaction"),
-      ...explanationFields,
+        .describe("ID or URL of a bank account, to create a new transaction with this explanation. Give this or bank_transaction"),
+      ...fields,
     },
     async (args) => {
       logToolCall("freeagent_create_bank_transaction_explanation", {
@@ -142,9 +138,9 @@ export function registerExplanationTools(server: McpServer, unversioned: FreeAge
     "Update a bank transaction explanation, e.g. to correct or approve one FreeAgent guessed",
     {
       explanation_id: safeId.describe("The ID of the explanation to update"),
-      ...explanationFields,
-      dated_on: explanationFields.dated_on.optional(),
-      gross_value: explanationFields.gross_value.optional(),
+      ...fields,
+      dated_on: fields.dated_on.optional(),
+      gross_value: fields.gross_value.optional(),
     },
     async ({ explanation_id, ...rest }) => {
       logToolCall("freeagent_update_bank_transaction_explanation", { explanation_id });
