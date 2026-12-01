@@ -69,7 +69,7 @@ export function registerExpenseTools(server: McpServer, client: FreeAgentClient)
       dated_on: z.string().describe("Date of the expense (YYYY-MM-DD)"),
       gross_value: z.string().describe("Gross value as a decimal string"),
       currency: z.string().optional().describe("Currency code (e.g. GBP, USD)"),
-      description: z.string().optional().describe("Description of the expense"),
+      description: z.string().describe("Description of the expense"),
       sales_tax_rate: z
         .string()
         .optional()

@@ -20,7 +20,6 @@ const explanationFields = {
   dated_on: z.string().describe("Date of the explanation (YYYY-MM-DD)"),
   gross_value: z
     .string()
-    .optional()
     .describe("Gross amount in the bank account's currency; negative for money out, e.g. \"-120.00\""),
   description: z.string().optional().describe("Description (not needed for transfers or invoice receipts)"),
   category: z
@@ -152,6 +151,7 @@ export function registerExplanationTools(server: McpServer, unversioned: FreeAge
       explanation_id: safeId.describe("The ID of the explanation to update"),
       ...explanationFields,
       dated_on: explanationFields.dated_on.optional(),
+      gross_value: explanationFields.gross_value.optional(),
     },
     async ({ explanation_id, ...rest }) => {
       logToolCall("freeagent_update_bank_transaction_explanation", { explanation_id });

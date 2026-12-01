@@ -81,8 +81,9 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
       dated_on: z.string().describe("Credit note date in YYYY-MM-DD format"),
       payment_terms_in_days: z
         .number()
-        .optional()
-        .describe("Payment terms in days"),
+        .int()
+        .min(0)
+        .describe("Payment terms in days; 0 shows 'Due on Receipt'"),
       currency: z
         .string()
         .optional()
@@ -99,8 +100,7 @@ export function registerCreditNoteTools(server: McpServer, client: FreeAgentClie
     async ({ contact, dated_on, payment_terms_in_days, currency, comments, credit_note_items }) => {
       logToolCall("freeagent_create_credit_note", { contact, dated_on, currency });
       try {
-        const credit_note: Record<string, unknown> = { contact, dated_on };
-        Object.assign(credit_note, definedOnly({ payment_terms_in_days, currency, comments }));
+        const credit_note = definedOnly({ contact, dated_on, payment_terms_in_days, currency, comments });
         if (credit_note_items !== undefined) credit_note.credit_note_items = JSON.parse(credit_note_items);
 
         const data = await client.postJson("/credit_notes", { credit_note });

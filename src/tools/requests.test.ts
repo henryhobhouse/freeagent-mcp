@@ -10,6 +10,8 @@ import { registerEstimateTools } from "./estimates.js";
 import { registerBankingTools } from "./banking.js";
 import { registerProjectTools } from "./projects.js";
 import { registerTaskTools } from "./tasks.js";
+import { registerExplanationTools } from "./explanations.js";
+import { registerExpenseTools } from "./expenses.js";
 
 silenceToolLogs();
 
@@ -123,5 +125,34 @@ describe("invoices", () => {
     expect(sent(h.client.postJson)[1].invoice.payment_methods).toEqual({ stripe: true, paypal: false });
     expect(h.accepts("freeagent_create_invoice", { ...base, payment_methods: "stripe" })).toBe(false);
     expect(h.accepts("freeagent_create_invoice", { ...base, payment_methods: { bitcoin: true } })).toBe(false);
+  });
+});
+
+describe("fields FreeAgent requires", () => {
+  const h = toolHarness(registerExplanationTools, registerExpenseTools, registerCreditNoteTools);
+
+  it("explanations need a gross value when created, not when updated", () => {
+    const explanation = { bank_transaction: "https://api.freeagent.com/v2/bank_transactions/1", dated_on: "2026-12-01" };
+    expect(h.accepts("freeagent_create_bank_transaction_explanation", explanation)).toBe(false);
+    expect(h.accepts("freeagent_create_bank_transaction_explanation", { ...explanation, gross_value: "-12.00" })).toBe(true);
+    expect(h.accepts("freeagent_update_bank_transaction_explanation", { explanation_id: "1", marked_for_review: false })).toBe(true);
+  });
+
+  it("expenses need a description", () => {
+    const expense = {
+      user: "https://api.freeagent.com/v2/users/1",
+      category: "https://api.freeagent.com/v2/categories/285",
+      dated_on: "2026-12-01",
+      gross_value: "-12.00",
+    };
+    expect(h.accepts("freeagent_create_expense", expense)).toBe(false);
+    expect(h.accepts("freeagent_create_expense", { ...expense, description: "Train" })).toBe(true);
+  });
+
+  it("credit notes need payment terms", async () => {
+    const note = { contact: "https://api.freeagent.com/v2/contacts/1", dated_on: "2026-12-01" };
+    expect(h.accepts("freeagent_create_credit_note", note)).toBe(false);
+    await h.call("freeagent_create_credit_note", { ...note, payment_terms_in_days: 0 });
+    expect(sent(h.client.postJson)).toEqual(["/credit_notes", { credit_note: { ...note, payment_terms_in_days: 0 } }]);
   });
 });
