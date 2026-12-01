@@ -337,6 +337,49 @@ describe("getValidAccessToken", () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
+  it("shares one refresh between concurrent callers", async () => {
+    mockReadFileSync
+      .mockReturnValueOnce(JSON.stringify(expiredTokens))
+      .mockReturnValueOnce(JSON.stringify(expiredTokens));
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ access_token: "refreshed-token", refresh_token: "new-refresh", expires_in: 3600 }),
+    } as Response);
+
+    const tokens = await Promise.all([getValidAccessToken(testConfig), getValidAccessToken(testConfig)]);
+    expect(tokens).toEqual(["refreshed-token", "refreshed-token"]);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses tokens another process saved when its own refresh fails", async () => {
+    const savedByOtherProcess = { access_token: "other-process-token", refresh_token: "rotated", expires_at: Date.now() + 3_600_000 };
+    mockReadFileSync
+      .mockReturnValueOnce(JSON.stringify(expiredTokens))
+      .mockReturnValueOnce(JSON.stringify(savedByOtherProcess));
+    mockWriteFileSync.mockClear();
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 400,
+      text: async () => JSON.stringify({ error: "invalid_grant" }),
+    } as Response);
+
+    await expect(getValidAccessToken(testConfig)).resolves.toBe("other-process-token");
+    expect(mockWriteFileSync).not.toHaveBeenCalled();
+  });
+
+  it("still fails when the file holds nothing newer", async () => {
+    mockReadFileSync
+      .mockReturnValueOnce(JSON.stringify(expiredTokens))
+      .mockReturnValueOnce(JSON.stringify(expiredTokens));
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 400,
+      text: async () => JSON.stringify({ error: "invalid_grant" }),
+    } as Response);
+
+    await expect(getValidAccessToken(testConfig)).rejects.toThrow("Token refresh failed (400): invalid_grant");
+  });
+
   it("throws when no stored tokens exist", async () => {
     mockReadFileSync.mockImplementationOnce(() => {
       throw new Error("ENOENT");

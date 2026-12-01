@@ -138,7 +138,8 @@ export async function refreshAccessToken(
   return { ...tokens, refresh_token: tokens.refresh_token ?? refreshToken };
 }
 
-let refreshPromise: Promise<StoredTokens> | null = null;
+/** The refresh in flight in this process, shared by every caller that needs it. */
+let refreshing: Promise<string> | null = null;
 
 export async function getValidAccessToken(
   config: OAuthConfig
@@ -158,19 +159,26 @@ export async function getValidAccessToken(
     throw new Error("The stored FreeAgent tokens have no refresh token. Run `npx freeagent-mcp-server auth` again.");
   }
 
-  // Mutex: if a refresh is already in flight, wait for it
-  if (refreshPromise) {
-    const refreshed = await refreshPromise;
-    return refreshed.access_token;
-  }
+  refreshing ??= refreshStored(config, tokens).finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
+}
 
+async function refreshStored(config: OAuthConfig, tokens: StoredTokens): Promise<string> {
   try {
-    refreshPromise = refreshAccessToken(config, tokens.refresh_token);
-    const newTokens = await refreshPromise;
+    const newTokens = await refreshAccessToken(config, tokens.refresh_token);
     saveTokens(newTokens, config.sandbox);
     return newTokens.access_token;
-  } finally {
-    refreshPromise = null;
+  } catch (error) {
+    // Another server process sharing the token file (Claude Desktop and Claude
+    // Code, say) may have refreshed first and used up this refresh token. If the
+    // file now holds newer, unexpired tokens, use those.
+    const latest = loadTokens(config.sandbox);
+    if (latest && latest.refresh_token !== tokens.refresh_token && !isTokenExpired(latest)) {
+      return latest.access_token;
+    }
+    throw error;
   }
 }
 
