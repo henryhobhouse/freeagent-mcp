@@ -201,18 +201,29 @@ export function registerInvoiceTools(server: McpServer, client: FreeAgentClient)
   // Send invoice email
   server.tool(
     "freeagent_send_invoice_email",
-    "Send an invoice by email from FreeAgent",
+    "Send an invoice by email from FreeAgent: either with the company's invoice email template (use_template), or with to, subject and body given here",
     {
       invoice_id: safeId.describe("The invoice ID"),
-      to: z.string().describe("Recipient email address"),
-      from_email: z.string().optional().describe("Sender email address"),
+      use_template: z
+        .boolean()
+        .optional()
+        .describe("Send using the invoice email template set up in FreeAgent; no other fields needed"),
+      to: z.string().optional().describe("Recipient email address; required unless use_template is true"),
+      from_email: z
+        .string()
+        .optional()
+        .describe("Sender address, which must belong to a FreeAgent user, e.g. \"Jo Bloggs <jo@example.com>\""),
       subject: z.string().optional().describe("Email subject line"),
       body: z.string().optional().describe("Email body text"),
+      email_to_sender: z.boolean().optional().describe("Also send a copy to the sender (FreeAgent's default is true)"),
     },
-    async ({ invoice_id, to, from_email, subject, body }) => {
-      logToolCall("freeagent_send_invoice_email", { invoice_id, to, from_email, subject });
+    async ({ invoice_id, use_template, to, from_email, subject, body, email_to_sender }) => {
+      logToolCall("freeagent_send_invoice_email", { invoice_id, use_template, to, from_email, subject });
       try {
-        const emailBody = definedOnly({ to, from: from_email, subject, body });
+        if (!use_template && !to) {
+          throw new Error("Give the recipient in to, or set use_template to send with the email template");
+        }
+        const emailBody = definedOnly({ use_template, to, from: from_email, subject, body, email_to_sender });
         const data = await client.postJson(`/invoices/${invoice_id}/send_email`, { invoice: { email: emailBody } });
         return jsonResponse(data);
       } catch (error) {

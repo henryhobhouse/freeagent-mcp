@@ -1,7 +1,7 @@
 // What each tool sends to FreeAgent, checked against the API docs
 // (https://dev.freeagent.com/docs). Tools are called through their input schema,
 // as the MCP SDK calls them, so a field the schema rejects or renames shows up here.
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { toolHarness, sent, silenceToolLogs } from "./test-helpers.js";
 import { registerInvoiceTools } from "./invoices.js";
 import { registerCreditNoteTools } from "./credit-notes.js";
@@ -286,5 +286,39 @@ describe("estimate items", () => {
     expect(sent(h.client.putJson)).toEqual(["/estimate_items/8", { estimate_item: { price: "450.00" } }]);
     await h.call("freeagent_delete_estimate_item", { estimate_item_id: "8" });
     expect(sent(h.client.deleteReq)).toEqual(["/estimate_items/8"]);
+  });
+});
+
+describe("invoice email", () => {
+  const h = toolHarness(registerInvoiceTools);
+
+  it("can send with the FreeAgent email template alone", async () => {
+    await h.call("freeagent_send_invoice_email", { invoice_id: "3", use_template: true });
+    expect(sent(h.client.postJson)).toEqual(["/invoices/3/send_email", { invoice: { email: { use_template: true } } }]);
+  });
+
+  it("sends from as the sender and keeps email_to_sender", async () => {
+    await h.call("freeagent_send_invoice_email", {
+      invoice_id: "3",
+      to: "ap@example.com",
+      from_email: "jo@example.com",
+      subject: "Invoice 003",
+      body: "Attached",
+      email_to_sender: false,
+    });
+    expect(sent(h.client.postJson)[1].invoice.email).toEqual({
+      to: "ap@example.com",
+      from: "jo@example.com",
+      subject: "Invoice 003",
+      body: "Attached",
+      email_to_sender: false,
+    });
+  });
+
+  it("needs a recipient when not using the template", async () => {
+    vi.mocked(h.client.postJson).mockClear();
+    const result = await h.call("freeagent_send_invoice_email", { invoice_id: "3", subject: "Hi" });
+    expect(result.isError).toBe(true);
+    expect(h.client.postJson).not.toHaveBeenCalled();
   });
 });
